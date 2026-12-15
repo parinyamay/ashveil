@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>ASHVEIL</title>
+<meta name="theme-color" content="#11090f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' stroke='%23ff7740' fill='%23180614' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-scene="home">
+<div id="backdrop"></div><canvas id="ash"></canvas>
+<main id="home">
+<h1 aria-label="Ashveil">
+<svg class="crest" viewBox="0 0 360 102" aria-hidden="true">
+<defs><g id="wing"><path d="M0 54L143 53 150 54 143 55Z M47 57L128 57 134 59Z M137 54L144 51 149 54 144 57Z"/><path d="M108 54l9-2 12 2-12 2z M150 54l6-3-3 3 3 3Z"/></g></defs>
+<g fill="#e5b888"><use href="#wing"/><use href="#wing" transform="translate(360 0) scale(-1 1)"/></g>
+<g fill="none" stroke="#f88b52"><circle cx="180" cy="50" r="20" opacity=".66"/><circle cx="180" cy="50" r="16" stroke-width="2"/><path d="M160 33Q148 49 161 67 M200 33Q212 49 199 67 M164 28L168 34 M196 28L192 34 M164 72L167 67 M196 72L193 67"/></g>
+<path fill="#ffddac" d="M180 1l4 10-2 4v11l9-2 6-4-4 8-10 3 1 6-4 64-4-64 1-6-10-3-4-8 6 4 9 2V15l-2-4Z"/><path fill="#a24731" d="M180 35l2 3-2 53Z"/><path fill="#ff6636" d="M180 24l3 4-3 5-3-5Z"/>
+</svg>
+<svg class="word" viewBox="0 0 660 145" aria-hidden="true">
+<defs>
+<linearGradient id="bone" x2="0" y2="1"><stop stop-color="#fffcdd"/><stop offset=".52" stop-color="#f5e9cf"/><stop offset="1" stop-color="#bb997b"/></linearGradient>
+<filter id="grit" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence baseFrequency=".32 .56" numOctaves="3" result="noise" seed="7"/><feColorMatrix in="noise" type="matrix" values="0 0 0 0 .08  0 0 0 0 .01  0 0 0 0 .02  0 0 0 3.5 -1.65" result="grime"/><feComposite in="grime" in2="SourceGraphic" operator="in" result="cut"/><feBlend in="SourceGraphic" in2="cut" mode="multiply"/></filter>
+</defs>
+<g fill="url(#bone)" fill-rule="evenodd" filter="url(#grit)">
+<path d="M0 124L12 118 60 3 106 115 119 124 71 124 82 118 69 84H33L20 118 34 124ZM36 77H66L51 39Z"/>
+<path d="M181 44L174 31Q164 20 150 22C132 22 126 37 137 48Q142 53 160 64C202 87 185 126 148 126Q132 126 116 118L115 91 123 105Q132 119 150 119C171 119 175 101 161 90L133 71C102 50 115 16 151 16Q166 16 175 20L182 16Z"/>
+<path d="M191 18H236L224 25V65L273 61V25L261 18H306L294 25V116L306 124H261L273 116V69L224 73V116L236 124H191L203 116V25Z"/>
+<path d="M299 14H351L337 21 365 99 396 21 383 14H420L406 21 358 144 311 22Z"/>
+<path d="M418 18H490L492 43 481 27 451 25V66L477 64 485 53V82L477 71 451 72V116L482 114 497 95 492 124H418L430 116V25Z"/>
+<path d="M506 18H554L541 25V116L554 124H506L519 116V25Z"/>
+<path d="M563 18H610L596 25V115L633 113 660 85 647 124H563L575 116V25Z"/>
+</g></svg>
+</h1>
+<nav id="mainmenu" aria-label="Main menu"></nav>
+</main>
+<div id="field" hidden>
+<canvas id="world" width="480" height="270"></canvas>
+<div id="hud">
+<div id="vitals"><div id="sigil"></div><div id="meters"><div class="meter"><div id="hp"></div><span id="hpText"></span></div><div class="meter small"><div id="stam"></div></div><div id="items"></div><button id="swap" data-cy="btn_switch_weapon"></button></div></div>
+<div id="stage"></div><button data-cy="btn_pause" id="pause" class="icon"></button>
+<div id="boss" hidden><div id="bossName"></div><div class="meter"><div id="bossLife"></div></div></div>
+<div id="cue" hidden><span></span><i></i></div>
+<div id="notice" role="status"></div><div id="objective"></div>
+<div id="quick"></div><div id="touch"></div>
+</div></div>
+<section id="overlay" hidden><div id="panel" role="dialog" aria-modal="true" aria-labelledby="heading"></div></section>
+<footer><div id="hint"></div><div id="utils"></div></footer>
+<div id="toast" role="status"></div>
+<script src="core.js"></script>
+<script src="motion.js"></script>
+<script src="render.js"></script>
+<script src="music.js"></script>
+<script src="game.js"></script>
+</body></html>
