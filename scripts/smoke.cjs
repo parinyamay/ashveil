@@ -1,0 +1,39 @@
+const {chromium}=require('playwright');
+const {pathToFileURL}=require('node:url');
+const {resolve}=require('node:path');
+const assert=require('node:assert/strict');
+const url=process.argv[2]||pathToFileURL(resolve('ashveil/dist/index.html')).href;
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined});
+ try{
+ const problems=[];
+ const make=async(opts)=>{
+  const page=await browser.newPage(opts);
+  page.setDefaultTimeout(3200);
+  page.on('pageerror',e=>problems.push(e.message));page.on('response',r=>{if(r.status()>=400)problems.push(r.url())});
+  await page.goto(url);
+  return page;
+ };
+ const page=await make({viewport:{width:1360,height:768},locale:'en-US'});
+ const snap=async(p,name)=>{await p.waitForTimeout(310);if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/'+name+'.png'})};
+ const btn=(p,id)=>p.locator('[data-cy="btn_'+id+'"]');
+ await snap(page,'home4');
+ await btn(page,'story').waitFor();
+ await page.keyboard.press('Enter');await snap(page,'opening4');
+ await page.keyboard.press('Escape');await snap(page,'hub4');
+ assert.match(await page.locator('#stage').innerText(),/Last Ember/i);
+ await page.keyboard.press('m');await snap(page,'map4');await page.keyboard.press('Escape');
+ await page.keyboard.down('d');await page.waitForTimeout(960);await page.keyboard.up('d');
+ await page.keyboard.press('e');await snap(page,'elara4');
+ assert.match(await page.locator('#heading').innerText(),/elara/i);
+ await page.keyboard.press('Escape');await page.keyboard.press('Escape');await snap(page,'pause4');
+ const phone=await make({viewport:{width:844,height:390},hasTouch:true,isMobile:true,locale:'th-TH'});
+ await btn(phone,'story').tap();await btn(phone,'skip').tap();await snap(phone,'mobile4');
+ await btn(phone,'interact').tap();await btn(phone,'map').tap();await snap(phone,'mobileMap4');
+ await btn(phone,'back').tap();await btn(phone,'jump').tap();await phone.waitForTimeout(170);
+ assert.ok(await phone.evaluate(()=>state.player.y>0));
+ await phone.setViewportSize({width:390,height:844});await snap(phone,'portrait4');
+ await btn(phone,'pause').tap();await snap(phone,'portraitPause4');
+ assert.deepEqual(problems,[]);console.log('Keyboard, mobile touch, story introduction, dialogue and map passed',url);
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

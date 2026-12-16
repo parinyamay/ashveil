@@ -196,3 +196,58 @@ body[data-scene=help] .row{padding:7px 4px}
 }
 @media(min-width:761px) and (max-width:930px){#quick{gap:.54em}#quick .pair{gap:.28em}}
 @media(max-width:540px){#touch [data-key=heal]{bottom:125%;left:0}}
+
+/* Chapter I */
+#home h1{margin-bottom:0}
+#chapter{font:normal clamp(13px,1.26vw,24px) var(--face);text-transform:uppercase;letter-spacing:.29em;color:#f1bc82;margin:1.6vh 0 3.7vh;text-shadow:0 2px 5px #08030b}
+:lang(th) #chapter{letter-spacing:.1em;font-family:var(--ui)}
+#mapButton{position:absolute;right:calc(3% + 55px);top:3.5%;background:#100e19bf;color:#ffda9d;border:1px solid #b5947488;padding:.52em 1em;font:500 14px var(--ui)}
+#worldLabels{position:absolute;inset:0}
+#worldLabels span{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;color:#fff1ca;font:clamp(12px,1.16vw,19px) var(--face);letter-spacing:.04em;text-shadow:0 1px 3px #000,0 1px 6px #000;background:linear-gradient(90deg,transparent,#140e1dbf 20%,#140e1dbf 80%,transparent);padding:4px 14px}
+#vision{display:block;width:100%;image-rendering:pixelated;margin:0 auto 3vh;mask-image:linear-gradient(90deg,transparent,black 9%,black 91%,transparent)}
+[data-scene=intro] #overlay{background:#090810f2}
+[data-scene=intro] #panel:before,[data-scene=intro] #panel:after{display:none}
+[data-scene=intro] p,.quote{max-width:640px;font:clamp(18px,1.6vw,24px)/1.6 var(--face);color:#f2dfcd}
+[data-scene=intro] [data-cy=btn_skip]{font-size:14px;color:#beaba0}
+.atlas,.itinerary{display:flex;align-items:center;justify-content:center;gap:12px;margin:25px 0 38px}
+.atlas{position:relative;background:linear-gradient(transparent calc(50% - .5px),#946047 50%,transparent calc(50% + .5px))}
+.way{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;flex-direction:column;flex:1;min-height:90px;padding:10px 3px;background:radial-gradient(ellipse,#221621 35%,#100d16 73%,transparent 75%);font:17px var(--face);color:#dbc5b6}
+.way i{height:13px;width:13px;transform:rotate(45deg);background:#331e25;border:1px solid #e29969;box-shadow:0 0 0 3px #170f17,0 0 0 4px #84523c}
+.current{color:#ffcb84!important}
+.current i{background:#ffdd96;box-shadow:0 0 0 3px #831f0e,0 0 0 4px #ffb370,0 0 19px 4px #ff572d}
+.way.dim{opacity:.38}
+.forkways{flex:1.1;position:relative}
+.forkways:before{content:"";position:absolute;inset:25% -10%;border:1px solid #875644;transform:skew(-12deg)}
+.forkways .way:first-child i{background:#7cae91}.forkways .way:last-child i{background:#618abe}
+.itinerary{flex-wrap:wrap;font-size:14px;color:#beada9;gap:10px}
+.itinerary span+span:before{content:'›';color:#cb8258;padding-right:10px}
+.card.woods{background:linear-gradient(130deg,#173531e8,#101718)}.card.gaol{background:linear-gradient(130deg,#162b43e8,#111321)}
+body[data-scene=journal] #sub,body[data-scene=pause] #sub{gap:2px}
+[data-scene=journal] #panel .option{font-size:17px;min-height:38px}
+[data-scene=shrine] .row.active{background:#ffb06112}
+#overlay{overscroll-behavior:contain}
+body:not([data-scene=play]) #hud button{pointer-events:none}
+@media(max-height:650px) and (orientation:landscape){
+ #chapter{margin:1vh 0 2vh;font-size:12px}
+ #mainmenu .option{min-height:clamp(29px,8.7vh,42px);font-size:clamp(14px,4vh,19px)}
+ #mapButton{right:calc(3% + 42px);font-size:12px}
+ #vision{width:min(100%,100vh);max-height:32vh;margin-bottom:1vh}
+ [data-scene=intro] p,.quote{font-size:16px;line-height:1.4}
+ #panel #sub{gap:0}#panel #sub .option{min-height:31px;font-size:15px}
+ .atlas,.itinerary{margin:8px 0 18px}.way{min-height:61px;font-size:14px}
+ #worldLabels span{font-size:12px;padding:2px 6px}
+ #notice,#objective{font-size:13px}
+}
+@media(max-aspect-ratio:1/1){
+ #chapter{margin:1vh 0 2.4vh}
+ #worldLabels{top:18%;bottom:18%}
+ #mapButton{right:calc(3% + 46px);font-size:12px;padding:.6em}
+ .atlas{flex-direction:column;gap:4px;background:none;margin:12px 0 22px}
+ .way{font-size:15px;min-height:45px;flex-direction:row;gap:16px;padding:5px 12px}.way i{width:10px;height:10px}
+ .forkways{display:flex;gap:8px}.forkways:before{inset:-2px;border-inline:none;transform:none}
+ #notice,#objective{white-space:normal;width:94%;font-size:14px}
+ #worldLabels span{font-size:12px;padding:3px 6px}
+ #stage{letter-spacing:.055em}
+ #panel .option{font-size:17px;letter-spacing:.055em}
+ #panel .flank{margin:0 .55em;width:22px}
+}

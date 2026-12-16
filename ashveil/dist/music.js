@@ -30,7 +30,37 @@ const Score = (() => {
     [34,50,53,58,[[0,57,4]]],[33,49,52,57,[[0,55,2],[2,52,3]]],
     [38,50,57,62,[[0,50,4]]]
   ];
-  function create(ctx, destination) {
+  // Chapter I • "The red thread". Each bar starts with a chord voicing,
+  // then up to six eighths of melody. 0 sustains, -1 leaves a breath.
+  // Elara's A–F–E–D returns at the shrine and after the bell falls silent.
+  const d=[38,50,53,57], dm9=[38,53,57,64], bb=[34,50,53,58],
+    c=[36,48,52,55], g=[31,50,55,58], a=[33,49,52,57], f=[41,48,53,57],
+    eb=[39,51,55,58], sus=[33,50,52,57], open=[38,50,57,62],
+    em=[40,52,55,62], am=[33,48,52,57], gm9=[31,53,58,69],
+    dim=[37,49,55,58], major=[38,50,54,57];
+  const chapter={
+    intro:[[open,69,0,0,65,64,62],[bb,62,0,0,-1],[eb,63,0,0,67],[sus,64,0,0,62,61],
+      [d,57,0,0,62],[g,58,0,0,55],[dim,52,0,0,55],[a,61,0,0,-1]],
+    hub:[[dm9,69,0,65,64,0,62],[bb,62,0,0,-1,65],[f,60,0,0,65,0,69],[c,67,0,0,-1,64],
+      [g,62,0,67,70],[bb,69,0,0,65,0,62],[sus,64,0,0,62],[open,62,0,0,-1]],
+    ramparts:[[d,62,0,57,62,65,0],[c,67,0,0,64,0,60],[bb,65,0,62,58,0,62],[a,61,0,0,-1,57,61],
+      [d,65,0,64,62,0,69],[f,72,0,0,69,0,65],[g,67,0,65,62,0,58],[a,57,0,61,64,0,61]],
+    woods:[[g,-1,74,0,70,0,69],[eb,67,0,0,-1,63],[bb,-1,65,0,70,72,74],[gm9,69,0,0,-1],
+      [em,71,0,67,0,64],[am,-1,69,0,72],[d,69,0,65,0,62],[open,-1,62,0,69,0,72]],
+    gaol:[[am,57,0,0,-1],[bb,-1,0,58,57,0,53],[em,52,0,0,55],[dim,-1,0,55,0,58],
+      [d,57,0,0,62],[eb,63,0,0,-1],[sus,62,0,0,57,0,52],[a,49,0,0,-1]],
+    cloister:[[open,62,0,0,69],[dm9,65,0,64,62],[eb,63,0,0,67,0,70],[bb,69,0,0,65],
+      [g,67,0,0,62],[dim,61,0,0,64,0,67],[sus,69,0,0,62],[a,61,0,0,-1]],
+    keeper:[[d,62,0,0,57,62,63],[eb,67,0,63,0,62],[d,65,0,64,62,0,57],[dim,58,0,0,61],
+      [g,67,0,0,70,69,67],[eb,70,0,67,63],[sus,64,0,62,57,0,62],[a,61,0,0,-1,57,61]],
+    resonance:[[eb,75,0,74,70,67,0],[d,69,0,65,64,62,0],[dim,61,0,64,67,0,70],[d,69,0,0,62,65,69],
+      [bb,74,0,70,69,0,65],[g,67,70,0,74,0,70],[dim,73,0,70,67,0,64],[a,61,64,67,69,0,73]],
+    memory:[[bb,69,0,0,65,64,62],[f,60,0,0,65],[g,62,0,0,67,0,70],[c,72,0,0,-1],
+      [bb,74,0,0,69],[sus,64,0,0,62],[major,66,0,0,69],[open,62,0,0,-1]]
+  };
+  const steps={home:.35,explore:.292,boss:.225,enraged:.195,pause:.41,victory:.34,death:.43,
+    intro:.43,hub:.393,ramparts:.274,woods:.327,gaol:.372,cloister:.344,keeper:.238,resonance:.19,memory:.397};
+  function create(ctx, destination, effects=destination) {
     function gain(dest, value) {
       const g = ctx.createGain();
       g.gain.value = value;
@@ -66,10 +96,10 @@ const Score = (() => {
     const pluck = wave([0,1,.54,.38,.14,.05,.055]);
     let section, mode, level, next = 0, tick = 0, stopped = false;
     const hz = midi => 440*2**((midi-69)/12);
-    function tone(t, freq, color, amp, attack, hold, release, pan=0, endFreq=0) {
+    function tone(t, freq, color, amp, attack, hold, release, pan=0, endFreq=0, bus=section) {
       const o = ctx.createOscillator(), p = ctx.createStereoPanner();
       p.pan.value = pan;
-      p.connect(section);
+      p.connect(bus);
       if (color) o.setPeriodicWave(color);
       o.frequency.setValueAtTime(freq,t);
       if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq,t+.095);
@@ -83,15 +113,113 @@ const Score = (() => {
       o.start(t);
       o.stop(end+.01);
     }
-    function bell(t, note, amount, pan) {
+    function bell(t, note, amount, pan, bus=section) {
       const f=hz(note);
       for (const [mult,weight,len] of [[.5,.32,2.5],[1,1,4.3],[2.005,.32,3.4],[2.71,.18,1.9],[4.12,.08,1.3]]) {
-        tone(t,f*mult,null,amount*weight,.006,0,len,pan);
+        tone(t,f*mult,null,amount*weight,.006,0,len,pan,0,bus);
       }
     }
     function drum(t,amp,pitch) {
       tone(t,pitch*2.7,bass,amp,.004,0,1.1,0,pitch);
       tone(t,pitch*4.3,strings,amp*.37,.002,0,.42,-.14,pitch*1.56);
+    }
+    // One reusable filtered-noise sample. Short, bright grains sound like
+    // embers, while overlapping slowed swells give wind and water.
+    let air;
+    function rustle(t,rate,amp,duration,pan,bus=section) {
+      if(!air){
+        air=ctx.createBuffer(1,Math.ceil(sr*1.6),sr);
+        const data=air.getChannelData(0), k=1-Math.exp(-6600/sr);
+        let x=0;
+        for(let i=0;i<data.length;i++)data[i]=x+=k*(noise()-x);
+      }
+      const source=ctx.createBufferSource(), p=ctx.createStereoPanner();
+      source.buffer=air;
+      source.playbackRate.value=rate;
+      p.pan.value=pan;
+      p.connect(bus);
+      const env=gain(p,0);
+      env.gain.setValueAtTime(0,t);
+      env.gain.linearRampToValueAtTime(amp,t+duration*(duration<.3?.04:.39));
+      env.gain.exponentialRampToValueAtTime(.00001,t+duration);
+      source.connect(env);
+      source.start(t,.1*(1+noise()));
+      source.stop(t+duration);
+    }
+    // Pass the game's effects gain as the third argument to create(). The
+    // music slider then leaves interaction sounds audible at zero volume.
+    function cue(name){
+      if(stopped)return;
+      const t=ctx.currentTime+.005;
+      switch(name){
+        case 'bell':
+          bell(t,45,.21,-.09,effects);
+          tone(t,165,bass,.23,.005,0,.83,0,42,effects);
+          break;
+        case 'fragment':
+          [74,81,86].forEach((n,i)=>tone(t+i*.083,hz(n),null,.12-i*.025,.008,0,1.25,i*.32-.32,0,effects));
+          break;
+        case 'chest':
+          rustle(t,1.4,.32,.14,-.14,effects);
+          tone(t,205,pluck,.25,.004,0,.45,0,78,effects);
+          bell(t+.13,69,.105,.19,effects);
+          break;
+        case 'travel':
+          rustle(t,.52,.16,1.4,.2,effects);
+          tone(t,73,bass,.19,.19,.1,.98,0,110,effects);
+          tone(t+.2,220,reed,.095,.18,.06,1.1,-.2,0,effects);
+      }
+    }
+    function playChapter(t,step,rows) {
+      const bar=Math.floor(tick/6)%rows.length, beat=tick%6;
+      const turn=Math.floor(tick/(6*rows.length))%4;
+      const row=rows[bar], [low,lo,mid,hi]=row[0];
+      const fast=mode==='resonance', fight=fast||mode==='keeper';
+      const march=fight||mode==='ramparts';
+      const hushed=mode==='hub'||mode==='woods'||mode==='gaol';
+      const side=bar%2?-.55:.55;
+      if(!beat){
+        tone(t,hz(low),bass,.079,.084,step*5.12,1.45);
+        for(const [i,n] of [lo,mid,hi].entries()){
+          const pan=[-.58,.26,.55][i], f=hz(n);
+          tone(t+.015*i,f*.998,hushed?reed:strings,.034,.25,step*4.55,1.57,pan);
+          tone(t+.022*i,f*1.003,hushed?null:reed,.017,.38,step*4.2,1.7,-pan);
+        }
+        if(mode==='intro'||mode==='cloister'||fight){
+          if(bar%2===0)bell(t,low+(fight?12:24),fight?.067:.056,-.34);
+        }
+        if(mode==='woods'||mode==='gaol'||mode==='ramparts'||mode==='intro'){
+          rustle(t,mode==='woods'?.47:.29,.063,step*8,side);
+        }
+      }
+      const note=row[beat+1];
+      // Leave a little more room for the environment on the third pass.
+      if(note>0 && (turn!==2||march||bar%2===0)){
+        let count=1;
+        while(beat+count<6&&!row[beat+1+count])count++;
+        const f=hz(note), sustain=step*count-.12;
+        tone(t,f,hushed?null:reed,hushed?.043:.064,.067,sustain,.86,.13);
+        tone(t+.015,f*1.002,hushed?reed:strings,.024,.084,sustain,.77,-.34);
+        if(fight)tone(t,f/2,strings,.038,.022,sustain,.35,.32);
+        if(mode==='memory'||mode==='cloister'&&count>=3)bell(t+.028,note+12,.023,side);
+        if(turn%2&&count>2&&!fight)tone(t+step*1.5,f*2,pluck,.028,.015,0,1.7,-side);
+      }
+      const arp=turn%2?[hi,mid,lo,hi,lo+12,mid]:[lo,mid,hi,lo+12,hi,mid];
+      if(march){
+        if(!beat||beat===3&&(fight||bar%2)||fast&&beat===5)drum(t,beat?.085:.114,beat?73:52);
+        tone(t,hz(low+(beat%3===2?12:0)),strings,fight?.063:.044,.022,step*.29,.32,-.24);
+        if(fight||beat%3)tone(t+.013,hz(arp[beat]),pluck,.048,.013,.025,.96,beat%2?.39:-.46);
+        if(fast)tone(t+.5*step,hz(arp[(beat+1)%6]),pluck,.039,.009,0,.55,.41);
+      }else if(mode==='hub'||mode==='memory'||mode==='woods'){
+        if(beat%3!==1)tone(t+.014,hz(arp[beat]),pluck,.053,.013,.03,1.62,beat%2?.29:-.49);
+        if(mode==='hub'&&noise()>.1)rustle(t+step*.36,1.2+.6*noise(),.082,.082+.04*noise(),.46*noise());
+      }else if(mode==='gaol'&&noise()>.52){
+        const f=hz(arp[beat]+12);
+        tone(t+.08,f*.69,null,.052,.006,0,.39,side,f);
+        tone(t+.3,f,null,.014,.018,0,.64,-side);
+      }else if(mode==='cloister'&&beat===3){
+        tone(t,hz(hi+12),reed,.027,.25,.41,1.34,-side);
+      }
     }
     function play(t,step) {
       const ending = mode==='victory'||mode==='death';
@@ -138,6 +266,7 @@ const Score = (() => {
     }
     function update(scene, volume) {
       if (stopped) return;
+      if(!Number.isFinite(steps[scene]))scene='home';
       const now = ctx.currentTime;
       const target = volume*(scene==='pause'?.26:scene==='death'?.71:1);
       if (level!==target) {
@@ -153,9 +282,10 @@ const Score = (() => {
         mode=scene;
         next=now+.018;
       }
-      const step={home:.35,explore:.292,boss:.225,enraged:.195,pause:.41,victory:.34,death:.43}[scene];
+      const step=steps[scene];
       while(next<now+.16) {
-        play(next,step);
+        if(chapter[scene])playChapter(next,step,chapter[scene]);
+        else play(next,step);
         tick++;
         next+=step;
       }
@@ -164,7 +294,8 @@ const Score = (() => {
       stopped=true;
       master.gain.setTargetAtTime(0,ctx.currentTime,.013);
     }
-    return {update,stop};
+    return {update,stop,cue};
   }
   return {create};
 })();
+if(typeof module!=='undefined')module.exports=Score;

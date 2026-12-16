@@ -1,16 +1,20 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const prefs={lang:navigator.language.startsWith('th')?'th':'en',sound:true,music:75,weapon:'sword',shake:!reduced,best:0,wins:0};
-try{Object.assign(prefs,JSON.parse(localStorage.getItem('ashveil.v1')||'{}'))}catch{}
-function save(){try{localStorage.setItem('ashveil.v1',JSON.stringify(prefs))}catch{}}
+let storage;
+try{storage=window.localStorage}catch{}
+const prefs=World.load(storage,{lang:navigator.language.startsWith('th')?'th':'en',sound:true,music:75,weapon:'sword',shake:!reduced,best:0,wins:0});
+let saveWarned=false;
+function save(){
+ if(!World.save(storage,prefs)&&!saveWarned){saveWarned=true;toast(L('Storage unavailable · Progress lasts for this session','บันทึกไม่ได้ · ความคืบหน้าจะอยู่จนกว่าจะปิดหน้านี้'))}
+}
 const L=(en,th)=>prefs.lang==='th'?th:en;
 let state=null,scene='home',previous='home',selection=0,options=[],held={},press={},noticeTime=0,feedback=0,stall=0,endDelay=0;
 let ac,master,score;
 function unlock(){
  if(!window.AudioContext)return;
  if(!ac){
- ac=new AudioContext();master=ac.createGain();master.gain.value=prefs.sound?.44:0;master.connect(ac.destination);score=Score.create(ac,ac.destination)
+ ac=new AudioContext();master=ac.createGain();master.gain.value=prefs.sound?.44:0;master.connect(ac.destination);score=Score.create(ac,ac.destination,master)
  }
  if(ac.state==='suspended')ac.resume().catch(()=>{})
 }
@@ -53,10 +57,13 @@ function sound(type,value){
  case 'empty':tone(90,.18,.1,'square',70)
  }
 }
+function scoreCue(type){if(prefs.sound&&!document.hidden)score?.cue(type)}
 function music(){
  if(!score)return;
- const mode=scene==='won'?'victory':scene==='dead'?'death':!state?'home':scene!=='play'?'pause':
-   state.room!==4?'explore':state.enemies[0].enraged?'enraged':'boss';
+ const story=state?.mode==='story',boss=state?.node.boss;
+ const mode=scene==='intro'?'intro':scene==='won'?(story?'memory':'victory'):scene==='dead'?'death':
+   !state?'home':scene!=='play'?'pause':boss==='keeper'?(state.enemies[0].enraged?'resonance':'keeper'):
+   story?state.node.biome:!boss?'explore':state.enemies[0].enraged?'enraged':'boss';
  score.update(mode,prefs.sound&&!document.hidden?prefs.music/100:0)
 }
 window.addEventListener('pointerdown',unlock,{passive:true});
@@ -68,6 +75,8 @@ function weaponTrait(id){
  return {sword:L('Rising cut · sweep','ฟันเสยและกวาด'),spear:L('Long thrusts','แทงได้ไกล'),hammer:L('Ground shockwave','ทุบพื้นเป็นวงกว้าง'),twins:L('Double cut','ฟันสองจังหวะ')}[id]
 }
 function armory(){
+ const inHub=state?.node.type==='hub';
+ const leave=()=>inHub?Story.resumeStory():home(2);
  change('armory');heading(L('Armory','คลังอาวุธ'),true);
  const modes=[L('Power','พลังโจมตี'),L('Reach','ระยะ'),L('Speed','ความเร็ว')];
  const cols=arms.map(id=>Combat.weapons[id].heavy);
@@ -77,8 +86,8 @@ function armory(){
  const w=cols[i],bars=metrics(w).map((m,j)=>'<div class="rating"><span>'+modes[j]+'</span><i><u style="width:'+Math.round(100*m/max[j])+'%"></u></i></div>').join('');
  return '<button data-cy="btn_equip_'+id+'" class="gear"><canvas width="72" height="72"></canvas><strong>'+weaponLabel(id)+'</strong><small>'+weaponTrait(id)+'</small><div class="ratings">'+bars+'</div><span class="equip">'+(prefs.weapon===id?L('Equipped','สวมใส่อยู่'):L('Equip','สวมใส่'))+'</span></button>'
  }).join('')+'</div><button class="back" data-cy="btn_back">'+L('Back','กลับ')+'</button>';
- const items=arms.map(id=>[id,()=>{prefs.weapon=id;save();home(0);toast(L('Equipped · ','สวมใส่ · ')+weaponLabel(id))}]);
- items.push(['',()=>home(1)]);bind($('panel'),items,Math.max(0,arms.indexOf(prefs.weapon)));
+ const items=arms.map(id=>[id,()=>{prefs.weapon=id;save();if(inHub){state.player.weapon=id;Story.resumeStory()}else home(0);toast(L('Equipped · ','สวมใส่ · ')+weaponLabel(id))}]);
+ items.push(['',leave]);bind($('panel'),items,Math.max(0,arms.indexOf(prefs.weapon)));
  $('rack').querySelectorAll('canvas').forEach((el,i)=>Art.portrait(el,arms[i]))
 }
 const icons={
@@ -105,11 +114,13 @@ const icons={
  flask:'<path d="M9 3h6v5l4 5v6l-3 3H8l-3-3v-6l4-5Z" fill="#50182b"/><path d="M7 13h10v5l-2 2H9l-2-2Z" fill="#ff7538" stroke="none"/><path d="M8 3h8M9 6h6"/>',
  mark:'<path d="M12 1 23 12 12 23 1 12Z" fill="#1a101d" stroke="#d99c65"/><circle cx="12" cy="12" r="6" stroke="#ff6633"/><path d="m12 3 1 6-1 12-1-12ZM8 8l4 2 4-2" stroke="#ffe2ac"/>'
 };
-icons.fury=icons.heavy;icons.heal=icons.flask;
+icons.echo=icons.parry;icons.grace=icons.heart;icons.fury=icons.heavy;icons.heal=icons.flask;
 const icon=name=>'<svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.65" fill="none" stroke-linejoin="round" stroke-linecap="round">'+icons[name]+'</svg>';
 const flank='<svg class="flank" viewBox="0 0 72 20" aria-hidden="true"><path fill="currentColor" d="M0 10 45 9 53 10 45 11Z M32 10l9-3 9 3-9 3Z M49 10l11-7 11 7-11 7Z"/><path fill="#8a2715" d="m54 10 6-4 6 4-6 4Z"/><path fill="#ffcb79" d="m57 10 3-3 3 3-3 3Z"/></svg>';
 function boon(id){
- return {heart:L(['Iron Heart','Gain 30 max HP and restore 30 HP.'],['หัวใจเหล็ก','เพิ่มพลังชีวิตสูงสุด 30 และฟื้น 30 หน่วย']),
+ return {echo:L(['Bell Echo','Recover 12 stamina on a successful parry.'],['เสียงสะท้อนระฆัง','ฟื้นสตามินา 12 เมื่อปัดสำเร็จ']),
+ grace:L(['Grace','Restore 3 HP after each kill.'],['เมตตา','ฟื้นพลังชีวิต 3 เมื่อกำจัดศัตรู']),
+ heart:L(['Iron Heart','Gain 30 max HP and restore 30 HP.'],['หัวใจเหล็ก','เพิ่มพลังชีวิตสูงสุด 30 และฟื้น 30 หน่วย']),
  fury:L(['Cinder Edge','Deal 25% more damage with every strike.'],['คมดาบเพลิง','เพิ่มความเสียหายทุกท่า 25%']),
  breath:L(['Deep Breath','Gain 30 max stamina.'],['ลมหายใจนิรันดร์','เพิ่มสตามินาสูงสุด 30 หน่วย']),
  flask:L(['Sacred Vessel','Carry one extra healing flask and fill it.'],['ขวดศักดิ์สิทธิ์','เพิ่มขวดยาพร้อมใช้ 1 ขวด']),
@@ -117,7 +128,7 @@ function boon(id){
  feather:L(['Raven Step','Roll for 12 stamina instead of 24.'],['ก้าวอีกา','ลดสตามินาที่ใช้กลิ้งจาก 24 เป็น 12'])}[id]
 }
 function keys(){
- return [['A D',L('Move','เดิน')],['Space',L('Jump','กระโดด')],['J',L('Quick strike','โจมตีเบา')],['K',L('Heavy strike','โจมตีหนัก')],['Shift',L('Dodge roll','กลิ้งหลบ')],['Q',L('Heal','ใช้ยา')],['E',L('Enter gate','เข้าประตู')],['R',L('Switch weapon','สลับอาวุธ')],['Space J/K',L('Plunging strike','กระโดดทุบพื้น')],['F',L('Parry','ปัดป้อง')],['Esc',L('Pause','หยุดเกม')]]
+ return [['A D',L('Move','เดิน')],['Space',L('Jump','กระโดด')],['J',L('Quick strike','โจมตีเบา')],['K',L('Heavy strike','โจมตีหนัก')],['Shift',L('Dodge roll','กลิ้งหลบ')],['Q',L('Heal','ใช้ยา')],['E',L('Interact','สำรวจ')],['R',L('Switch weapon','สลับอาวุธ')],['Space J/K',L('Plunging strike','กระโดดทุบพื้น')],['F',L('Parry','ปัดป้อง')],['Esc',L('Pause','หยุดเกม')],['M',L('Route map','แผนที่')]]
 }
 const caps=k=>k.split(' ').map(x=>'<kbd>'+x+'</kbd>').join('');
 const pair=(k,label)=>'<span class="pair">'+caps(k)+label+'</span>';
@@ -125,7 +136,7 @@ function select(i,play=true){
  if(!options.length)return;
  selection=(i+options.length)%options.length;
  options.forEach((b,j)=>{b.classList.toggle('active',j===selection);if(b.classList.contains('row')||b.classList.contains('back'))b.style.color=j===selection?'#ffd296':''});
- if(play)sound('select')
+ if(play){sound('select');options[selection]?.scrollIntoView({block:'nearest'})}
 }
 function bind(root,items,focus=0){
  options=Array.from(root.querySelectorAll('button'));
@@ -167,7 +178,8 @@ document.addEventListener('fullscreenchange',()=>{if(scene==='home')util()});
 function toast(msg){$('toast').textContent=msg;feedback=2}
 function home(idx=0){
  state=null;change('home');
- menu($('mainmenu'),[[L('New Run','เริ่มรอบใหม่'),start,'new_run'],[L('Armory','คลังอาวุธ'),armory,'armory'],[L('How to Play','วิธีเล่น'),()=>info('help'),'help'],[L('Settings','ตั้งค่า'),()=>info('settings'),'settings']],idx);
+ $('chapter').textContent=L('The Shattered Kingdom','อาณาจักรที่แตกสลาย');
+ menu($('mainmenu'),[[L('Story Run','โหมดเนื้อเรื่อง'),()=>prefs.story.seen?Story.startStory():Story.opening(),'story'],[L('Classic Run','โหมดคลาสสิก'),start,'new_run'],[L('Armory','คลังอาวุธ'),armory,'armory'],[L('How to Play','วิธีเล่น'),()=>info('help'),'help'],[L('Settings','ตั้งค่า'),()=>info('settings'),'settings']],idx);
  $('hint').innerHTML=pair('↑ ↓',L('Navigate','เลื่อนเมนู'))+pair('Enter',L('Select','เลือก'));util()
 }
 function heading(text,wide=false){
@@ -176,14 +188,14 @@ function heading(text,wide=false){
 function info(which,idx=0){
  if(scene==='pause'||scene==='home')previous=scene;
  change(which);
- const back=()=>previous==='pause'?pause():home(which==='help'?2:3),items=[];
+ const back=()=>previous==='pause'?pause():home(which==='help'?3:4),items=[];
  if(which==='help'){
  heading(L('How to Play','วิธีเล่น'),true);
  const guide=[
   [L('Parry','ปัดป้อง'),L('When the blue shield flashes, press F or tap the shield just before contact. A miss leaves you exposed.','เมื่อโล่สีฟ้าวาบก่อนโดนโจมตี ให้กด F หรือแตะปุ่มโล่ ถ้าปัดพลาดจะเปิดช่องให้ศัตรูโจมตี')],
   [L('Critical counter','สวนกลับคริติคอล'),L('Stay close. Press J or K while the enemy is staggered to counter without spending stamina.','อยู่ใกล้ศัตรูที่เสียหลัก แล้วกด J หรือ K หรือแตะปุ่มโจมตีก่อนแถบเวลาหมด ท่าสวนกลับไม่ใช้สตามินา')],
   [L('Dodge','หลบหลีก'),L('Red diamonds warn of attacks you cannot parry. Roll away from slams, avoid violet bolts and move between flame columns.','สัญลักษณ์ข้าวหลามตัดสีแดงคือท่าที่ปัดไม่ได้ กลิ้งหลบท่าทุบและลูกพลังสีม่วง หรือขยับไปอยู่ระหว่างเสาเพลิง')],
-  [L('Clear the room','ผ่านด่าน'),L('Defeat every foe and enter the gate for a blessing. Death resets your run.','กำจัดศัตรูให้หมดแล้วเข้าประตูเพื่อเลือกพร เมื่อตายจะเริ่มรอบใหม่')]
+  [L('Clear the room','ผ่านด่าน'),L('Clear battles and elites. Other gates open freely. In Story, use E at glowing objects and M for the route. Shards survive death.','กำจัดศัตรูในห้องต่อสู้และห้องชั้นสูง ห้องอื่นเดินผ่านได้ กด E สำรวจของเรืองแสง กด M ดูเส้นทาง ตายแล้วผลึกยังอยู่')]
  ];
  $('panel').innerHTML+='<div class="guide"><div>'+keys().map(([k,label])=>'<div class="row">'+label+'<span>'+caps(k)+'</span></div>').join('')+'</div><div>'+guide.map(([name,body])=>'<h3>'+name+'</h3><p>'+body+'</p>').join('')+'</div></div>'
  }else{
@@ -201,7 +213,8 @@ function info(which,idx=0){
 function pause(){
  change('pause');heading(L('Paused','หยุดชั่วคราว'));
  $('panel').innerHTML+='<p>'+stats()+'</p>'+counters()+(state.boons.length?'<p>'+state.boons.map(b=>boon(b)[0]).join(' · ')+'</p>':'')+'<nav id="sub"></nav>';
- menu($('sub'),[[L('Resume','เล่นต่อ'),resume,'resume'],[L('How to Play','วิธีเล่น'),()=>info('help'),'pause_help'],[L('Settings','ตั้งค่า'),()=>info('settings'),'pause_settings'],[L('End Run','จบรอบ'),confirmEnd,'end_run']])
+ const extra=state.mode==='story'?[[L('Route map','แผนที่'),()=>Story.map(pause),'route'],[L('Book of Memories','สมุดความทรงจำ'),()=>Story.journal(pause),'journal']]:[];
+ menu($('sub'),[[L('Resume','เล่นต่อ'),resume,'resume'],...extra,[L('How to Play','วิธีเล่น'),()=>info('help'),'pause_help'],[L('Settings','ตั้งค่า'),()=>info('settings'),'pause_settings'],[L('End Run','จบรอบ'),confirmEnd,'end_run']])
 }
 function confirmEnd(){
  change('confirm');heading(L('End this run?','จบรอบนี้หรือไม่'));$('panel').innerHTML+='<p>'+L('Your current blessings and progress will be lost.','พรที่เลือกและความคืบหน้าในรอบนี้จะหายไป')+'</p><nav id="sub"></nav>';menu($('sub'),[[L('Return','กลับ'),pause,'return'],[L('End Run','จบรอบ'),()=>home(),'end_run']])
@@ -210,10 +223,11 @@ function counters(){
  return '<p class="stat">'+L('Parries','ปัดสำเร็จ')+'　'+state.parries+'　·　'+L('Critical counters','สวนคริติคอล')+'　'+state.criticals+'</p>'
 }
 function stats(){
- return L('Room ','ห้อง ')+state.room+' / 4　·　'+state.kills+L(' slain',' ศพ')+'　·　'+Math.floor(state.time/60)+':'+String(Math.floor(state.time%60)).padStart(2,'0')
+ return (state.room?L('Room ','ห้อง ')+state.room+' / '+(state.total||4):Story.label('hub'))+'　·　'+state.kills+L(' slain',' ศพ')+'　·　'+Math.floor(state.time/60)+':'+String(Math.floor(state.time%60)).padStart(2,'0')
 }
 function finish(){
  const won=state.phase==='won';change(state.phase);sound(state.phase);
+ if(state.mode==='story'){Story.ending();return}
  if(won)prefs.wins++;prefs.best=Math.max(prefs.best,state.kills);save();
  heading(won?L('Eclipse Broken','สิ้นเงาคราส'):L('Fallen to Ash','กลับคืนสู่เถ้าธุลี'));
  $('panel').innerHTML+='<p>'+stats()+'</p>'+counters()+'<p class="stat">'+L('Best kills　','สถิติสูงสุด　')+prefs.best+'　·　'+L('Victories　','ชนะ　')+prefs.wins+'</p><nav id="sub"></nav>';
@@ -221,17 +235,28 @@ function finish(){
 }
 function choice(){
  change('choice');heading(L('Choose a Blessing','เลือกพร'),true);
- $('panel').innerHTML+='<p>'+L('The gate restores one flask. Your blessing lasts until death.','ประตูคืนยาให้ 1 ขวด พรจะอยู่กับคุณตลอดรอบนี้')+'</p><div id="cards">'+state.choices.map((id,i)=>'<button data-cy="btn_boon_'+id+'" class="card">'+icon(id)+'<strong>'+boon(id)[0]+'</strong><span>'+boon(id)[1]+'</span><kbd>'+(i+1)+'</kbd></button>').join('')+'</div>';
- bind($('cards'),state.choices.map((id,i)=>[id,()=>{Combat.choose(state,i);resume()}]))
+ $('panel').innerHTML+='<p>'+L('Your blessing lasts for this run.','พรจะอยู่กับคุณตลอดรอบนี้')+'</p><div id="cards">'+state.choices.map((id,i)=>'<button data-cy="btn_boon_'+id+'" class="card">'+icon(id)+'<strong>'+boon(id)[0]+'</strong><span>'+boon(id)[1]+'</span><kbd>'+(i+1)+'</kbd></button>').join('')+'</div>';
+ bind($('cards'),state.choices.map((id,i)=>[id,()=>{const from=state.node;Combat.choose(state,i);resume();if(from!==state.node&&state.mode==='story'){scoreCue('travel');arrival()}}]))
 }
 function start(){state=Combat.newRun(Math.floor(Math.random()*4294967296),prefs.weapon);stall=0;endDelay=0;resume()}
+function stage(){
+ const s=state,story=s.mode==='story',n=s.node;
+ $('quick').innerHTML=n.boss?'':(story&&!s.room?[0,6,11,9,2]:[0,1,2,3,9,4,5]).map(i=>pair(...keys()[i])).join('');
+ const subtitle=!story?L('ROOM ','ห้อง ')+s.room+' / 4':!s.room?L('SANCTUARY','เขตปลอดภัย'):Story.label(n.type)+'  ·  '+n.ordinal+' / '+s.route.filter(v=>v.biome===n.biome).length;
+ $('stage').innerHTML=Story.label(n.biome)+'<small>'+subtitle+'</small>';
+ const map=$('mapButton');map.hidden=!story;
+ map.onclick=()=>Story.map();map.ariaLabel=L('Route map (M)','แผนที่ (M)');
+ $('worldLabels').replaceChildren();
+ if(story)for(const o of s.objects){
+  const el=document.createElement('span');el.textContent=Story.label(o.kind);$('worldLabels').append(el);
+ }
+}
 function resume(){
  document.activeElement?.blur();change('play');Art.resize();$('sigil').innerHTML=icon('mark');
  $('swap').onclick=()=>{press.switchWeapon=true;$('swap').blur()};
  $('swap').title=L('Switch weapon (R)','สลับอาวุธ (R)');
  $('pause').innerHTML=icon('pause');$('pause').ariaLabel=L('Pause','หยุดเกม');$('pause').onclick=pause;
- $('quick').innerHTML=state.room===4?'':[0,1,2,3,9,4,5].map(i=>pair(...keys()[i])).join('');
- $('stage').innerHTML=L(['Ashen Ramparts','Vesper Cloister','Cinder Bridge','The Hollow Throne'],['กำแพงเถ้าถ่าน','วิหารสนธยา','สะพานเพลิง','บัลลังก์ว่างเปล่า'])[state.room-1]+'<small>'+L('ROOM ','ห้อง ')+state.room+' / 4</small>';
+ stage();
  $('notice').textContent='';noticeTime=0;
  const groups=[['left','right'],['heal','roll','jump','parry','attack','heavy','interact']];
  const labels=['left','right','jump','attack','heavy','roll','heal','interact'];
@@ -259,8 +284,8 @@ function combatCue(s){
  }else if(p.action==='riposte'||p.action==='dead'){
   label=''
  }else if(enemy){
-  const name=({slash:L('Slash','ฟันกวาด'),lunge:L('Lunge','พุ่งแทง'),combo:L('Twin cut','ฟันคู่'),follow:L('Return cut','ฟันย้อน'),leap:L('Royal descent','ราชันกระโจน'),eruption:L('Flame pillars','เสาเพลิง'),slam:L('Ground slam','ทุบพื้น'),cast:L('Arcane bolt','ลูกพลัง')})[enemy.move];
-  const action=!can?L('Dodge','หลบ'):ready?(touch?L('Tap shield!','แตะโล่!'):L('F  Parry!','F  ปัดเลย!')):L('Get ready','เตรียมปัด');
+  const name=({poison:L('Toxic pool','บ่อพิษ'),slash:L('Slash','ฟันกวาด'),lunge:L('Lunge','พุ่งแทง'),combo:L('Twin cut','ฟันคู่'),follow:L('Return cut','ฟันย้อน'),leap:L('Royal descent','ราชันกระโจน'),eruption:L('Flame pillars','เสาเพลิง'),slam:L('Ground slam','ทุบพื้น'),cast:L('Arcane bolt','ลูกพลัง')})[enemy.move]||Story.label(enemy.move);
+  const action=['wave','slam','double','repeat'].includes(enemy.move)?L('Jump','กระโดด'):enemy.move==='mend'?L('Interrupt','ขัดจังหวะ'):!can?L('Dodge','หลบ'):ready?(touch?L('Tap shield!','แตะโล่!'):L('F  Parry!','F  ปัดเลย!')):L('Get ready','เตรียมปัด');
   label=name+'  ·  '+action;kind=ready?'ready':can?'guard':'danger';fill=enemy.progress
  }
  cue.hidden=!label;
@@ -276,26 +301,66 @@ function hud(){
  $('swap').innerHTML=icon(p.weapon)+'<span>'+weaponLabel(p.weapon)+'</span><kbd>R</kbd><span class="cycle">⟳</span>';
  $('items').innerHTML=icon('flask')+' × '+p.flasks+(s.boons.length?'<i></i>'+s.boons.map(icon).join(''):'');itemsKey=key
  }
- $('boss').hidden=s.room!==4;
- if(s.room===4){const e=s.enemies[0];$('bossLife').style.width=e.hp/e.maxHp*100+'%';$('bossName').textContent=L('Veyr, the Crownless','เวียร์ ราชันไร้มงกุฎ')+(e.enraged?'  ·  II':'  ·  I')}
- const near=s.cleared&&Math.abs(p.x-s.exitX)<=32&&p.y===0;
- $('touch').querySelector('[data-key="interact"]').hidden=!near;
- $('objective').textContent=s.cleared&&s.room!==4?(near?L('E  ·  Enter gate','E  ·  เข้าประตู'):L('Gate open  ·  Head right','ประตูเปิดแล้ว  ·  ไปทางขวา')):(!s.cleared&&s.room<4&&p.x>s.exitX-42?L('Defeat the remaining enemies','กำจัดศัตรูที่เหลือก่อน'):'')
+ $('boss').hidden=!s.node.boss;
+ if(s.node.boss){const e=s.enemies[0];$('bossLife').style.width=e.hp/e.maxHp*100+'%';$('bossName').textContent=(s.node.boss==='keeper'?L('The Bell Keeper','ผู้เฝ้าระฆัง'):L('Veyr, the Crownless','เวียร์ ราชันไร้มงกุฎ'))+(e.enraged?'  ·  II':'  ·  I')}
+ const story=s.mode==='story',o=story&&World.nearest(s);
+ const gate=!s.node.boss&&s.room>0&&Math.abs(p.x-s.exitX)<=32&&p.y===0;
+ const near=gate&&World.open(s);
+ $('touch').querySelector('[data-key="interact"]').hidden=!(near||o);
+ const prefix=touchScreen()?'': 'E  ·  ';
+ let msg=o?prefix+(s.training&&o.kind==='training'?L('Stop training','เลิกฝึก'):Story.label(o.kind)):
+  near?prefix+L('Enter gate','เข้าประตู'):s.node.beacons&&!World.open(s)?L('Light the high beacons','จุดไฟบนหอสูง')+'  ·  '+s.objects.filter(v=>v.used).length+' / 3  '+(s.objects.find(v=>!v.used).x<p.x?'←':'→'):gate?L('Defeat the remaining enemies','กำจัดศัตรูที่เหลือก่อน'):
+  s.status?Story.label(s.status):s.cleared&&!s.node.boss&&s.room?L('Gate open  ·  Head right','ประตูเปิดแล้ว  ·  ไปทางขวา'):'';
+ const obj=$('objective');if(obj.textContent!==msg)obj.textContent=msg;
+ if(story){
+  const map=$('mapButton'),label='◆ '+s.profile.shards+'  ·  '+L('Map','แผนที่');
+  if(map.textContent!==label)map.textContent=label;
+  const children=$('worldLabels').children;
+  for(let i=0;i<s.objects.length;i++){
+   const v=s.objects[i],el=children[i];if(!el)continue;
+   const point=Art.screen(v.x,v.y+(v.kind==='gate'?90:55));
+   const covered=point.y<innerHeight*.19&&innerWidth>innerHeight;
+   el.hidden=covered||v.used||o===v||Math.abs(p.x-v.x)>205||point.x<25||point.x>innerWidth-25;
+   if(!el.hidden){el.style.left=point.x+'px';el.style.top=point.y+'px'}
+  }
+ }
 }
 function announce(msg,time=1.35){$('notice').textContent=msg;noticeTime=time}
+function arrival(){
+ if(state.mode!=='story')return;
+ const n=state.node;
+ const tips={ramparts:L('Watch for blue  ·  Parry, then strike','รอโล่ฟ้าวาบ  ·  ปัดแล้วสวนกลับ'),woods:L('Stay above the poison','ขึ้นที่สูงเพื่อหลบพิษ'),gaol:L('Water slows stamina recovery','น้ำขังทำให้ฟื้นแรงช้า'),cloister:L('Jump when the bell tolls','กระโดดเมื่อระฆังดัง')};
+ const msg=n.boss?L('The Bell Keeper','ผู้เฝ้าระฆัง'):n.ordinal===1?tips[n.biome]:
+  n.beacons?L('Jump up the ledges to light all three beacons','กระโดดขึ้นแท่นเพื่อจุดไฟทั้งสามหอ'):n.type==='traversal'?L('A hidden path lies above','มีทางลับอยู่เบื้องบน'):n.type==='elite'?L('Defeat the elite for a blessing','ชนะศัตรูชั้นสูงเพื่อรับพร'):Story.label(n.type);
+ announce(msg,2)
+}
 function step(){
+ const before=state.node;
  const input={...press,move:Number(!!(held.right||press.right))-Number(!!(held.left||press.left))};press={};Combat.step(state,1/60,input);
+ if(before!==state.node){stage();scoreCue('travel');arrival()}
+ if(state.phase==='dead')World.settle(state);
+ if(state.dirty){state.dirty=false;save()}
  Art.effects(state.events,prefs.shake);
  for(const e of state.events){
  sound(e.type,e.value);
+ if(['bell','chest','fragment'].includes(e.type))scoreCue(e.type);
+ if(e.type==='beacon'){scoreCue('fragment');announce(e.value===3?L('Gate open  →','ประตูเปิดแล้ว  →'):L('Beacon lit','จุดไฟแล้ว')+'  '+e.value+' / 3')}
+ if(e.type==='block')announce(L('Guarded  ·  Roll behind or plunge','ติดโล่  ·  กลิ้งไปด้านหลังหรือกระโดดทุบ'),1.25);
+ if(e.type==='ambush')announce(L('Ambush!','ระวังศัตรูซุ่มโจมตี!'),.75);
+ if(e.type==='chest')announce(L('Chest opened  ·  ◆ +8','เปิดหีบแล้ว  ·  ◆ +8'));
+ if(e.type==='rest'){sound('heal');announce(L('Health and flasks restored','ฟื้นพลังชีวิตและเติมยาแล้ว'))}
+ if(e.type==='practice')announce(e.value?L('Parry the blue flash, then strike','ปัดเมื่อโล่ฟ้าวาบ แล้วสวนกลับ'):L('Training ended','สิ้นสุดการฝึก'));
+
  if(e.type==='parry'){stall=.105;announce('',0)}
  if(e.type==='critical'){stall=.12;announce(L('Critical counter','สวนกลับคริติคอล')+'  ·  '+e.value,.88)}
  if(e.type==='hit'||e.type==='hurt')stall=Math.max(stall,e.value>=40?.055:.025);
  if(e.type==='impact')stall=.068;
  if(e.type==='weapon')announce(weaponLabel(state.player.weapon)+' · '+weaponTrait(state.player.weapon),1.1);
  if(e.type==='empty')announce(e.value==='heal'?(state.player.flasks?L('Health is full','พลังชีวิตเต็มแล้ว'):L('No flasks left','ยาหมดแล้ว')):L('Out of stamina','สตามินาไม่พอ'),.8);
- if(e.type==='phase2')announce((state.events.some(x=>x.type==='critical')?L('Critical!  ·  ','คริติคอล!  ·  '):'')+L('The crown ignites','มงกุฎลุกเป็นไฟ'));
+ if(e.type==='phase2')announce((state.events.some(x=>x.type==='critical')?L('Critical!  ·  ','คริติคอล!  ·  '):'')+(state.node.boss==='keeper'?L('The bell cracks','ระฆังปริร้าว'):L('The crown ignites','มงกุฎลุกเป็นไฟ')));
  }
+ if(state.phase==='dialog')Story.dialog();
+ if(state.phase==='fork')Story.map(null,true);
  if(state.phase==='choice')choice();
  if(state.phase==='won'||state.phase==='dead'){endDelay=.65;change('ending')}
 }
@@ -303,17 +368,18 @@ const keyMap={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyW:
 window.addEventListener('keydown',e=>{
  if(e.altKey||e.metaKey||e.ctrlKey||e.code==='Tab')return;
  const k=e.code;
- if(!keyMap[k]&&!['Escape','Enter','ArrowDown','Digit1','Digit2','Digit3','KeyP'].includes(k))return;
+ if(!keyMap[k]&&!['Escape','Enter','ArrowDown','Digit1','Digit2','Digit3','KeyP','KeyM'].includes(k))return;
  if((k==='Enter'||k==='Space')&&document.activeElement?.closest('#utils')&&scene==='home')return;
  e.preventDefault();if(e.repeat)return;unlock();
  if(scene==='play'){
  if((k==='Enter'||k==='Space')&&document.activeElement===$('pause')){pause();return}
  if((k==='Space'||k==='Enter')&&document.activeElement===$('swap')){$('swap').click();return}
+ if(k==='KeyM'&&state.mode==='story'){Story.map();return}
  if(k==='Escape'||k==='KeyP'){pause();return}
  if(keyMap[k])held[keyMap[k]]=press[keyMap[k]]=true;return
  }
  if(k==='Escape'){
- if(scene==='armory')home(1);else if(scene==='pause')resume();else if(scene==='help'||scene==='settings')options.at(-1).click();else if(scene==='confirm')pause();
+ if(['armory','intro','dialog','shrine','journal','reading','map'].includes(scene))options.at(-1)?.click();else if(scene==='pause')resume();else if(scene==='help'||scene==='settings')options.at(-1).click();else if(scene==='confirm')pause();
  return
  }
  if(scene==='choice'&&k.startsWith('Digit')){options[Number(k.at(-1))-1]?.click();return}
@@ -339,7 +405,7 @@ function drift(ms){
 function loop(ms){
  let dt=Math.min(.06,(ms-prev)/1000);prev=ms;
  if(feedback>0&&(feedback-=dt)<=0)$('toast').textContent='';
- music();if(!state)drift(ms);
+ music();if(!state)drift(ms);if(scene==='intro')Story.drawIntro(ms);
  if(scene==='play'){
  if(noticeTime>0&&(noticeTime-=dt)<=0)$('notice').textContent='';
  if(stall>0)stall-=dt;else acc+=dt;

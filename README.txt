@@ -1,7 +1,23 @@
-ASHVEIL • เกมแอ็กชันเลื่อนข้าง 2D
+ASHVEIL v4.0 • The Shattered Kingdom • Chapter I
 
-เปิด ashveil/dist/index.html ในเบราว์เซอร์ หรือใช้ไฟล์ ASHVEIL.html ฉบับออฟไลน์
+เปิด ashveil/dist/index.html ในเบราว์เซอร์ หรือใช้ไฟล์ ASHVEIL-v4.html ฉบับออฟไลน์
 เลือก TH ที่หน้าชื่อเกมเพื่อเปลี่ยนเป็นภาษาไทย บนมือถือแนะนำให้หมุนจอแนวนอน
+
+Story Run
+เริ่มที่ถ่านไฟสุดท้าย เดินไปทางขวา คุยกับเอลารา เลือกอาวุธกับมอร์เดรน และฝึกปัดที่เป้าซ้อม
+พบซิสเตอร์ไนราก่อนศาลความทรงจำ ประตูออกเดินทางอยู่ขวาสุด
+ผ่านกำแพงเถ้าถ่าน เลือกป่าร่ำไห้หรือคุกจมน้ำ แล้วฝ่าวิหารสนธยาไปหาผู้เฝ้าระฆัง
+เส้นทางหลักมี 21 ห้อง ห้องต่อสู้และห้องชั้นสูงต้องกำจัดศัตรูให้ครบ
+ห้องหอไฟให้กระโดดจากขอบแท่นขึ้นไปจุดไฟสามแห่ง ทางผ่านมีประตูลับบนที่สูง
+หลบพิษในป่า กระโดดพ้นน้ำเพื่อฟื้นแรง และระวังพื้นสีส้มในวิหาร
+ผู้เฝ้าระฆังมีสองเฟส ปัดท่าเหวี่ยง ท่าหน่วง และท่าพุ่ง กระโดดข้ามคลื่น กลิ้งหลบเสียงสะท้อน
+หลังชนะจะได้รับแก่นความทรงจำและปลดล็อกพรเสียงสะท้อนระฆังสำหรับรอบถัดไป
+เมื่อพ่ายแพ้ เลือกกลับสู่ถ่านไฟสุดท้ายเพื่อเริ่มใหม่ ผลึก สมุดความทรงจำ และการอัปเกรดยังคงอยู่
+การปิดหน้าต่างหรือโหลดหน้าใหม่จะจบรอบปัจจุบัน เว็บและไฟล์ออฟไลน์เก็บเซฟแยกกันตามเบราว์เซอร์
+เกมอ่าน ashveil.v1 และเก็บข้อมูลใหม่ใน ashveil.v4 โดยไม่ลบเซฟเดิม
+
+Classic Run
+เล่นรูปแบบเดิม 4 ห้อง จบที่เวียร์และเก็บสถิติแยกจาก Story Run
 
 คลังอาวุธ
 เลือกอาวุธเริ่มต้นจากเมนูคลังอาวุธก่อนเริ่มรอบ กด R หรือแตะชื่ออาวุธใต้แถบพลังชีวิตเพื่อสลับระหว่างเล่น
@@ -30,12 +46,13 @@ Space ตามด้วย J หรือ K ขณะลอยตัว  พุ
 Shift หรือ L  กลิ้งหลบ ใช้สตามินา 24
 Q  ดื่มยา ฟื้นพลังชีวิตสูงสุด 48
 R  สลับอาวุธ
-E  เข้าประตูเมื่อเคลียร์ห้องแล้ว
+E  คุย สำรวจ จุดไฟ หรือเข้าประตู
+M  แผนที่ใน Story Run
 Esc  หยุดเกม หรือกลับ
 1 / 2 / 3  เลือกพร
 
 สังเกตเส้นเล็งของนักเวทแล้วกระโดดหรือกลิ้งหลบลูกพลังสีม่วง
-กำจัดศัตรูให้ครบ 3 ห้องแล้วปราบราชันไร้มงกุฎ เมื่อตายจะเสียพรทั้งหมด
+โหมดคลาสสิกให้กำจัดศัตรูให้ครบ 3 ห้องแล้วปราบราชันไร้มงกุฎ เมื่อตายจะเสียพรทั้งหมด
 การตั้งค่า สถิติ และอาวุธเริ่มต้นจะบันทึกในเบราว์เซอร์เมื่ออนุญาตให้เก็บข้อมูล
 
 เพลงต้นฉบับ Vespers Under the Black Sun จะเริ่มหลังจากกดปุ่มหรือแตะหน้าจอ
@@ -43,6 +60,9 @@ Esc  หยุดเกม หรือกลับ
 ปุ่มเสียงทั้งหมดใช้เปิดหรือปิดทั้งเพลงและเสียงเอฟเฟกต์
 
 Source
+ashveil/dist/world.js    Route graph, rooms, hazards, profile and rewards
+ashveil/dist/story.js    Prologue, dialogue, shrine, journal and map
+ashveil/dist/scenery.js  Parallax backgrounds
 ashveil/dist/core.js     Combat, weapons, projectiles and procedural rooms
 ashveil/dist/render.js   Pixel art, attack cues, camera and effects
 ashveil/dist/motion.js   Weapon-specific animation tracks and timing
@@ -52,4 +72,17 @@ ashveil/dist/style.css   Responsive layout
 ashveil/dist/index.html  Entry point
 
 Run the combat and animation tests with Node.js 22 from the extracted directory.
-node --test test.cjs motion-test.cjs
+node --test *.cjs
+
+Build the offline edition with Python 3
+python3 scripts/bundle.py ../ASHVEIL-v4.html
+
+Optional browser checks require Playwright and Chromium.
+node scripts/smoke.cjs
+node scripts/journeys.cjs
+Both scripts accept a URL as their first argument. The journey pilot uses
+accelerated keyboard input with fixed simulation ticks and sampled rendering.
+It does not measure human play time or device performance.
+
+GitHub Pages publishes ashveil/dist after the Node tests and the offline build pass.
+Play at https://parinyamay.github.io/ashveil/

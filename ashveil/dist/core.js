@@ -1,6 +1,7 @@
 // Positions are measured at the feet. Positive y goes up from the floor.
 const Combat = (() => {
   'use strict';
+  const world = typeof module !== 'undefined' ? require('./world.js') : World;
   const blessings = ['heart', 'fury', 'breath', 'flask', 'blood', 'feather'];
   const weapons = {
     sword: {
@@ -27,14 +28,31 @@ const Combat = (() => {
   const weaponIds = Object.keys(weapons);
   const parryWindow=.20, ripostePoint=.46;
   const criticalPower={sword:105, spear:100, hammer:122, twins:94};
-  const parryMoves=['slash','lunge','combo','follow'];
+  const parryMoves=['slash','lunge','combo','follow','swing','delayed','charge'];
   const canParry = e => e.action==='windup' && parryMoves.includes(e.move);
   const patterns=[
     ['leap','combo','eruption','slash','lunge','slam'],
     ['eruption','lunge','combo','leap','slam','slash']
   ];
+  const keeperPatterns=[
+    ['swing','slam','delayed','charge'],
+    ['wave','charge','double','swing','debris','delayed','resonance','slam']
+  ];
+  // Range is the actual hitbox. Reach controls when the boss starts winding up.
+  const bellAttacks={
+    swing:     {range:65, reach:56, duration:.72},
+    slam:      {range:85, reach:66, duration:.97},
+    delayed:   {range:74, reach:62, duration:1.32},
+    charge:    {range:45, reach:212,duration:1.05},
+    wave:      {range:16, reach:330,duration:1.04},
+    double:    {range:78, reach:62, duration:.91},
+    repeat:    {range:96, reach:0,  duration:.78},
+    debris:    {range:18, reach:360,duration:1.35},
+    resonance: {range:106,reach:86, duration:1.24}
+  };
+  const isBoss=e=>e.kind==='boss'||e.kind==='keeper';
   function nextMove(e) {
-    const pattern=patterns[Number(e.enraged)];
+    const pattern=(e.kind==='keeper'?keeperPatterns:patterns)[Number(e.enraged)];
     return pattern[e.cycle%pattern.length];
   }
   function counterTarget(s) {
@@ -56,6 +74,13 @@ const Combat = (() => {
     hound: {hp: 30, speed: 76, damage: 12, range: 60, windup: .48, recovery: .70},
     brute: {hp: 94, speed: 31, damage: 24, range: 58, windup: .84, recovery: 1.03},
     mage: {hp: 43, speed: 30, damage: 14, range: 217, windup: .87, recovery: 1.08},
+    archer: {hp: 40, speed: 0, damage: 12, range: 230, windup: .88, recovery: 1.28},
+    knight: {hp: 83, speed: 37, damage: 18, range: 49, windup: .72, recovery: 1.04},
+    cultist: {hp: 48, speed: 38, damage: 6, range: 182, windup: 1.03, recovery: 1.65},
+    warden: {hp: 123, speed: 29, damage: 24, range: 68, windup: 1.05, recovery: 1.18},
+    wraith: {hp: 43, speed: 64, damage: 14, range: 48, windup: .59, recovery: .82},
+    acolyte: {hp: 46, speed: 42, damage: 12, range: 44, windup: .81, recovery: 1.32},
+    keeper: {hp: 780, speed: 52, damage: 22, range: 65, windup: .72, recovery: 1.06},
     boss: {hp: 380, speed: 54, damage: 23, range: 62, windup: .69, recovery: .95}
   };
   const clamp = (n, hi) => Math.max(0, Math.min(n, hi));
@@ -94,12 +119,13 @@ const Combat = (() => {
   function emit(s, type, u, value) {
     s.events.push({type, x:u.x, y:u.y, value});
   }
-  function newRun(seed = 1, weapon = 'sword') {
+  function newRun(seed = 1, weapon = 'sword', options = {}) {
     const player = {...unit('hero', 65), stamina:100, maxStamina:100,
       weapon:weaponIds.includes(weapon) ? weapon : 'sword',
       flasks:2, maxFlasks:2, regenDelay:0, buffer:null, coyote:0};
     const s = {seed:seed>>>0, rng:seed>>>0, player, room:1, events:[],
       choices:[], boons:[], kills:0, parries:0, criticals:0, time:0};
+    world.attach(s,options);
     enter(s);
     return s;
   }
@@ -109,9 +135,10 @@ const Combat = (() => {
       regenDelay:0, buffer:null, target:null, switchPending:false, invuln:0, flash:0, coyote:0});
     start(p, 'idle');
     Object.assign(s, {phase:'play', cleared:false, enemies:[], projectiles:[], platforms:[], events:[], choices:[]});
-    s.width = s.room === 4 ? 520 : 1010 + 112*s.room + random(s, 100);
+    if (world.enter(s,enemy,random)) return;
+    s.width = s.node.boss ? 520 : 1010 + 112*s.room + random(s, 100);
     s.exitX = s.width - 54;
-    if (s.room === 4) {
+    if (s.node.boss) {
       s.enemies.push(enemy('boss', 396));
       return;
     }
@@ -132,6 +159,7 @@ const Combat = (() => {
     });
   }
   function choose(s, index) {
+    if (s.mode==='story') return world.choose(s,index,enter,random);
     if (s.phase !== 'choice' || !Number.isInteger(index) || !s.choices[index]) return;
     const p = s.player, id = s.choices[index];
     s.boons.push(id);
@@ -172,10 +200,12 @@ const Combat = (() => {
     e.alerted=true;
     if (!e.hp) {
       start(e,'dead',.45);
+      if (e.training) return;
       s.kills++;
       emit(s,'kill',e,e.kind);
-      if (has(s,'blood')) p.hp=Math.min(p.maxHp,p.hp+8);
-    } else if (e.kind==='boss' && !e.enraged && e.hp<=e.maxHp/2) {
+      const heal=(has(s,'blood')?8:0)+(has(s,'grace')?3:0);
+      if (heal) p.hp=Math.min(p.maxHp,p.hp+heal);
+    } else if (isBoss(e) && !e.enraged && e.hp<=e.maxHp/2) {
       e.enraged=true;
       e.cycle=0;
       start(e,'hurt',.56);
@@ -196,8 +226,14 @@ const Combat = (() => {
       const dx = (e.x-p.x)*p.dir;
       if (!e.hp) continue;
       if (area ? Math.hypot(dx-22,e.y-p.y)>32 : dx < -back || dx>stats.range || Math.abs(e.y-p.y)>reachY) continue;
-      damageEnemy(s,e,damage);
-      if (e.hp && e.kind!=='boss' && (e.kind!=='brute'||area||(heavy && e.action!=='windup'))) {
+      const shield=e.kind==='knight' && !plunge && (p.x-e.x)*e.dir>=0 &&
+        (free(e)||e.action==='windup');
+      if (shield) {
+        emit(s,'block',e);
+        if (!heavy) continue;
+      }
+      damageEnemy(s,e,shield ? Math.ceil(damage*.55) : damage);
+      if (e.hp && !isBoss(e) && e.kind!=='warden' && (e.kind!=='brute'||area||(heavy && e.action!=='windup'))) {
         start(e,'hurt',heavy ? .38 : .23);
         const knock=stats.secondPoint && !second ? 0 : heavy ? 8 : 3;
         move(s, e, (plunge ? Math.sign(e.x-p.x) : p.dir) * knock);
@@ -241,7 +277,7 @@ const Combat = (() => {
     if (p.grounded) p.coyote = .085;
     else p.coyote = Math.max(0,p.coyote-dt);
     p.regenDelay = Math.max(0,p.regenDelay-dt);
-    if (!p.regenDelay) p.stamina = Math.min(p.maxStamina,p.stamina+35*dt);
+    if (!p.regenDelay) p.stamina = Math.min(p.maxStamina,p.stamina+35*dt*(s.regenMult??1));
     if (p.progress === 1 && p.action !== 'plunge') start(p,'idle');
     if (input.switchWeapon) p.switchPending=true;
     if (p.buffer && (p.buffer.left -= dt) < 0) p.buffer = null;
@@ -295,7 +331,7 @@ const Combat = (() => {
       }
     } else if (p.action === 'heal' && p.progress>=.63 && !p.struck) {
       p.struck = true;
-      const amount = Math.min(48,p.maxHp-p.hp);
+      const amount = Math.min(s.healAmount??48,p.maxHp-p.hp);
       p.flasks--;
       p.hp += amount;
       emit(s,'heal',p,amount);
@@ -308,12 +344,36 @@ const Combat = (() => {
   }
   function windup(s,e,stats,follow=false) {
     let duration = stats.windup;
-    e.move = e.kind === 'hound' ? 'lunge' : e.kind === 'brute' ? 'slam' : 'slash';
+    e.move = e.kind === 'hound' ? 'lunge' : (e.kind === 'brute'||e.kind==='warden') ? 'slam' : 'slash';
     e.range = stats.range;
-    if (e.kind === 'mage') {
-      e.move='cast';
+    if (e.kind === 'mage'||e.kind==='archer') {
+      e.move=e.kind==='mage'?'cast':'arrow';
       e.aimX=s.player.x;
       e.aimY=s.player.y+17;
+    }
+    if (e.kind==='cultist') {
+      e.move='poison';
+      e.aimX=s.player.x;
+      e.aimY=0;
+      e.range=33;
+      for (const q of s.platforms) {
+        if (q.x<=e.aimX && e.aimX<=q.x+q.w && q.y<=s.player.y) e.aimY=Math.max(e.aimY,q.y);
+      }
+    }
+    if (e.kind==='keeper') {
+      e.move=follow?'repeat':nextMove(e);
+      if (!follow) e.cycle++;
+      const attack=bellAttacks[e.move];
+      e.range=attack.range;
+      duration=attack.duration*(e.enraged && !follow ? .9 : 1);
+      if (e.move==='charge') {
+        e.fromX=e.x;
+        const travel=Math.max(0,Math.abs(s.player.x-e.x)-18);
+        e.aimX=e.x+e.dir*travel;
+      } else if (e.move==='debris') {
+        e.zones=[];
+        for(let x=s.player.x%94; x<=s.width; x+=94) e.zones.push(x);
+      }
     }
     if (e.kind === 'boss') {
       e.move=follow ? 'follow' : nextMove(e);
@@ -342,19 +402,43 @@ const Combat = (() => {
   }
   function hostileStrike(s,e,stats) {
     const p=s.player;
-    if (e.move==='cast') {
+    if (e.move==='mend') {
+      const ally=s.enemies[e.ally];
+      if (ally && ally.hp>0) {
+        const amount=Math.min(18,ally.maxHp-ally.hp);
+        ally.hp+=amount;
+        emit(s,'mend',ally,amount);
+      }
+      return;
+    }
+    if (e.move==='poison') {
+      const pool={kind:'poison',x:e.aimX,y:e.aimY,vx:0,vy:0,life:2.55,r:e.range,cooldown:0};
+      s.projectiles.push(pool);
+      emit(s,'poison',pool,pool.r);
+      return;
+    }
+    if (e.move==='cast'||e.move==='arrow') {
       const x=e.x+10*e.dir, y=e.y+21;
       const dx=e.aimX-x, dy=e.aimY-y;
-      const speed=155/(Math.hypot(dx,dy)||1);
+      const speed=(e.move==='arrow'?196:155)/(Math.hypot(dx,dy)||1);
       const bolt={x,y,vx:dx*speed,vy:dy*speed,life:2.4};
+      if(e.move==='arrow') {bolt.kind='arrow';bolt.damage=stats.damage;}
       s.projectiles.push(bolt);
       emit(s,'cast',bolt);
       return;
     }
     emit(s,'swing',e,e.move);
-    if (e.move==='eruption') {
+    if (e.kind==='keeper') emit(s,'bell',e,e.move);
+    if (e.move==='wave') {
+      for(const dir of [-1,1]) {
+        s.projectiles.push({kind:'wave',x:e.x,y:12,vx:dir*178,vy:0,life:3,damage:18});
+      }
+      emit(s,'wave',e);
+      return;
+    }
+    if (e.move==='eruption'||e.move==='debris') {
       for (const x of e.zones) emit(s,'pillar',{x,y:0},e.range);
-      if (!p.invuln && p.y<83 && e.zones.some(x=>Math.abs(x-p.x)<=e.range)) {
+      if (!p.invuln && (e.move==='debris'||p.y<83) && e.zones.some(x=>Math.abs(x-p.x)<=e.range)) {
         hurt(s,stats.damage,Math.sign(p.x-e.x)||e.dir);
       }
       return;
@@ -363,12 +447,15 @@ const Combat = (() => {
       const travel = Math.min(e.range-26, Math.max(0,(p.x-e.x)*e.dir-15));
       move(s,e,travel*e.dir);
     }
-    const dx = (p.x-e.x)*e.dir, slam = e.move === 'slam'||e.move==='leap';
+    const dx = (p.x-e.x)*e.dir, slam = ['slam','leap','double','repeat','resonance'].includes(e.move);
+    if (slam && e.kind==='keeper') emit(s,'impact',e,e.range);
+    const height=e.move==='resonance'?112:slam?19:30;
     if (p.invuln>0 || dx < (slam ? -e.range : -8) || dx > (e.move==='lunge' ? 26 : e.range)
-        || Math.abs(p.y-e.y) > (slam ? 19 : 30)) return;
+        || Math.abs(p.y-e.y) > height) return;
     if (p.action==='parry' && p.elapsed<parryWindow && canParry(e)) {
       s.parries++;
-      start(e,'stagger',e.kind==='boss' ? 1.1 : 1.4);
+      if (has(s,'echo')) p.stamina=Math.min(p.maxStamina,p.stamina+12);
+      start(e,'stagger',isBoss(e) ? 1.1 : 1.4);
       start(p,'idle');
       p.invuln=.31;
       emit(s,'parry',e);
@@ -379,7 +466,7 @@ const Combat = (() => {
   }
   function hurt(s,damage,dir) {
     const p=s.player;
-    p.hp = Math.max(0,p.hp-damage);
+    p.hp = Math.max(s.training?1:0,p.hp-damage);
     p.flash = .16;
     p.invuln = .62;
     p.buffer = null;
@@ -397,8 +484,18 @@ const Combat = (() => {
       b.x+=b.vx*dt;
       b.y+=b.vy*dt;
       b.life-=dt;
-      if (Math.abs(b.x-p.x)<=10 && b.y>=p.y-2 && b.y<=p.y+36) {
-        if (!p.invuln) hurt(s,foes.mage.damage,Math.sign(b.vx));
+      if (b.kind==='poison') {
+        b.cooldown-=dt;
+        if (b.life<=0) s.projectiles.splice(i,1);
+        else if (!p.invuln && b.cooldown<=0 && Math.abs(b.x-p.x)<=b.r && Math.abs(p.y-b.y)<9) {
+          b.cooldown=.95;
+          hurt(s,foes.cultist.damage,0);
+        }
+        continue;
+      }
+      const hitsHeight=b.kind==='wave' ? p.y<=16 : b.y>=p.y-2 && b.y<=p.y+36;
+      if (Math.abs(b.x-p.x)<=10 && hitsHeight) {
+        if (!p.invuln) hurt(s,b.damage??foes.mage.damage,Math.sign(b.vx));
         s.projectiles.splice(i,1);
       } else if (b.life<=0 || b.x<0 || b.x>s.width || b.y<0 || b.y>220) {
         s.projectiles.splice(i,1);
@@ -412,27 +509,40 @@ const Combat = (() => {
     tick(e,dt);
     if (!e.hp) return;
     const dx=p.x-e.x, d=Math.abs(dx);
-    if (d < (e.kind === 'boss' ? 300 : e.kind==='mage' ? stats.range : 162)) e.alerted = true;
+    const ranged=e.kind==='mage'||e.kind==='archer'||e.kind==='cultist';
+    const sense=e.kind==='keeper'?Infinity:e.kind==='boss'?300:ranged?stats.range:e.kind==='acolyte'?215:162;
+    if (e.ambush&&!e.alerted) return;
+    if (d < sense) e.alerted = true;
     if (!e.alerted) return;
-    // Sentries leave their ledges when approached from below.
-    if (e.y > p.y+27 && d<90) e.drop=true;
-    if (e.action==='windup' && e.move==='leap') {
+    // Archers hold their firing position. Other sentries pursue from above.
+    if (e.y > p.y+27 && d<90 && e.kind!=='archer') e.drop=true;
+    let contact=false;
+    if (e.kind==='wraith') {
+      // Phase through ledges while hunting. Commit to height on the tell.
+      if (free(e)) e.y+=Math.sign(p.y-e.y)*Math.min(72*dt,Math.abs(p.y-e.y));
+    } else if (e.action==='windup' && e.move==='charge') {
+      const t=clamp((e.progress-.72)/.28,1);
+      e.x=e.fromX+(e.aimX-e.fromX)*t;
+      // Resolve a player walking into the dash, even before its locked endpoint.
+      contact=t>0 && e.fromX!==e.aimX && !p.invuln && Math.abs(p.y-e.y)<=30 &&
+        dx*e.dir>=0 && (p.x-e.x)*e.dir<=18;
+    } else if (e.action==='windup' && e.move==='leap') {
       const t=clamp((e.progress-.24)/.76,1);
       e.x=e.fromX+(e.aimX-e.fromX)*t;
       e.y=288*t*(1-t);
       e.grounded=t===0 || t===1;
     } else fall(s,e,dt);
     if (e.action === 'windup') {
-      if (e.progress===1) {
+      if (e.progress===1 || contact) {
         hostileStrike(s,e,stats);
         if (e.action==='windup') {
-          const recovery=e.move==='combo' ? .18 : stats.recovery;
+          const recovery=e.move==='combo' ? .18 : e.move==='double' ? .15 : stats.recovery;
           start(e,'attack',recovery*(e.enraged ? .82 : 1));
         }
       }
       return;
     }
-    if (e.action==='attack' && e.move==='combo' && e.progress===1) {
+    if (e.action==='attack' && (e.move==='combo'||e.move==='double') && e.progress===1) {
       e.dir=Math.sign(dx)||e.dir;
       windup(s,e,stats,true);
       return;
@@ -440,8 +550,21 @@ const Combat = (() => {
     if (e.progress === 1) start(e,'idle');
     if (!free(e)) return;
     e.dir = Math.sign(dx) || e.dir;
-    const reach = e.kind === 'boss' ? ({leap:172,eruption:245,lunge:86}[nextMove(e)] || (e.enraged ? 56 : 51)) : stats.range-8;
-    if (d<=reach && (e.kind==='mage'||Math.abs(p.y-e.y)<32) && e.grounded) {
+    if (e.kind==='acolyte') {
+      e.ally=s.enemies.findIndex(a=>a!==e && a.hp>0 && a.hp<a.maxHp && Math.abs(e.x-a.x)<200);
+      if (e.ally>=0) {
+        const ally=s.enemies[e.ally];
+        e.move='mend';
+        e.aimX=ally.x;
+        e.aimY=ally.y+18;
+        start(e,'windup',1);
+        emit(s,'windup',e,e.move);
+        return;
+      }
+    }
+    const reach = e.kind==='keeper' ? bellAttacks[nextMove(e)].reach :
+      e.kind === 'boss' ? ({leap:172,eruption:245,lunge:86}[nextMove(e)] || (e.enraged ? 56 : 51)) : stats.range-8;
+    if (d<=reach && (ranged||Math.abs(p.y-e.y)<32) && e.grounded) {
       windup(s,e,stats);
     } else if (d>16) {
       if (e.action !== 'run') start(e,'run');
@@ -453,6 +576,10 @@ const Combat = (() => {
     if (s.phase !== 'play') return;
     s.time += dt;
     hero(s,dt,input);
+    if (s.mode==='story') {
+      world.update(s,dt,input,{hurt,emit,enemy,start});
+      if (s.phase!=='play') return;
+    }
     for (const e of s.enemies) {
       foe(s,e,dt);
       if (s.phase==='dead') return;
@@ -461,16 +588,18 @@ const Combat = (() => {
       s.cleared = true;
       s.projectiles.length=0;
       emit(s,'clear',s.player);
-      if (s.room === 4) { s.phase='won'; return; }
+      if (s.mode==='classic' && s.node.boss) { s.phase='won'; return; }
     }
     projectiles(s,dt);
     if (s.phase==='dead') return;
+    if (s.mode==='story') return world.exit(s,enter,random,emit,input);
     if (s.cleared && input.interact && Math.abs(s.player.x-s.exitX)<=32 && s.player.y===0) {
       const pool = blessings.filter(id=>!has(s,id));
-      while (s.choices.length<3) s.choices.push(pool.splice(random(s,pool.length),1)[0]);
+      while (s.choices.length<3 && pool.length) s.choices.push(pool.splice(random(s,pool.length),1)[0]);
+      if (!s.choices.length) { s.room++; enter(s); return; }
       s.phase='choice';
     }
   }
-  return {newRun,step,choose,weapons,parryWindow,ripostePoint,canParry,counterTarget};
+  return {newRun,step,choose,enter,enemy,random,weapons,parryWindow,ripostePoint,canParry,counterTarget};
 })();
 if (typeof module !== 'undefined') module.exports = Combat;
