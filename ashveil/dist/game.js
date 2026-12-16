@@ -91,7 +91,7 @@ function armory(){
  items.push(['',leave]);bind($('panel'),items,Math.max(0,arms.indexOf(prefs.weapon)));
  $('rack').querySelectorAll('canvas').forEach((el,i)=>Art.portrait(el,arms[i]))
 }
-const icons={
+const icons={resolve:'<path d="M12 2l7 12-7 8-7-8zM12 9v8"/>',
  parry:'<path d="M12 2 3 6v6q1 6 9 10 8-4 9-10V6Z"/><path d="m12 5 1.5 5.5L18 12l-4.5 1L12 18l-1.5-5L6 12l4.5-1.5Z" fill="currentColor" stroke="none"/>',
  sword:'<path d="m7 14 10-12 5 0-1 5-11 10M4 11l9 9m-11 2 6-6M11 13l7-8"/>',
  spear:'<path d="M2 22 16 8M13 9l2-5 7-2-2 7-5 2Z M9 11l4 4 M12 11l5 3"/>',
@@ -119,7 +119,7 @@ icons.echo=icons.parry;icons.grace=icons.heart;icons.fury=icons.heavy;icons.heal
 const icon=name=>'<svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.65" fill="none" stroke-linejoin="round" stroke-linecap="round">'+icons[name]+'</svg>';
 const flank='<svg class="flank" viewBox="0 0 72 20" aria-hidden="true"><path fill="currentColor" d="M0 10 45 9 53 10 45 11Z M32 10l9-3 9 3-9 3Z M49 10l11-7 11 7-11 7Z"/><path fill="#8a2715" d="m54 10 6-4 6 4-6 4Z"/><path fill="#ffcb79" d="m57 10 3-3 3 3-3 3Z"/></svg>';
 function boon(id){
- return {echo:L(['Bell Echo','Recover 12 stamina on a successful parry.'],['เสียงสะท้อนระฆัง','ฟื้นสตามินา 12 เมื่อปัดสำเร็จ']),
+ return {resolve:L(['Last Resolve','Deal 35% extra damage below 30% HP.'],['ปณิธานสุดท้าย','เพิ่มดาเมจ 35% เมื่อ HP ต่ำกว่า 30%']),echo:L(['Bell Echo','Recover 12 stamina on a successful parry.'],['เสียงสะท้อนระฆัง','ฟื้นสตามินา 12 เมื่อปัดสำเร็จ']),
  grace:L(['Grace','Restore 3 HP after each kill.'],['เมตตา','ฟื้นพลังชีวิต 3 เมื่อกำจัดศัตรู']),
  heart:L(['Iron Heart','Gain 30 max HP and restore 30 HP.'],['หัวใจเหล็ก','เพิ่มพลังชีวิตสูงสุด 30 และฟื้น 30 หน่วย']),
  fury:L(['Cinder Edge','Deal 25% more damage with every strike.'],['คมดาบเพลิง','เพิ่มความเสียหายทุกท่า 25%']),
@@ -178,9 +178,9 @@ async function fullscreen(){
 document.addEventListener('fullscreenchange',()=>{if(scene==='home')util()});
 function toast(msg){$('toast').textContent=msg;feedback=2}
 function home(idx=0){
- state=null;change('home');
- $('chapter').textContent=L('The Shattered Kingdom','อาณาจักรที่แตกสลาย')+'  ·  v4.1';
- menu($('mainmenu'),[[L('Story Run','โหมดเนื้อเรื่อง'),()=>prefs.story.seen?Story.startStory():Story.opening(),'story'],[L('Classic Run','โหมดคลาสสิก'),start,'new_run'],[L('Armory','คลังอาวุธ'),armory,'armory'],[L('How to Play','วิธีเล่น'),()=>info('help'),'help'],[L('Settings','ตั้งค่า'),()=>info('settings'),'settings']],idx);
+ Race.reset();state=null;change('home');
+ $('chapter').textContent=L('The Shattered Kingdom','อาณาจักรที่แตกสลาย')+'  ·  v4.2';
+ menu($('mainmenu'),[[L('Story Mode','โหมดเนื้อเรื่อง'),()=>prefs.story.seen?Story.startStory():Story.opening(),'story'],[Race.label(),Race.lobby,'new_run'],[L('Armory','คลังอาวุธ'),armory,'armory'],[L('How to Play','วิธีเล่น'),()=>info('help'),'help'],[L('Settings','ตั้งค่า'),()=>info('settings'),'settings']],idx);
  $('hint').innerHTML=pair('↑ ↓',L('Navigate','เลื่อนเมนู'))+pair('Enter',L('Select','เลือก'));util()
 }
 function heading(text,wide=false){
@@ -193,6 +193,7 @@ function info(which,idx=0){
  if(which==='help'){
  heading(L('How to Play','วิธีเล่น'),true);
  const guide=[
+  ['Trial of Ash',L('Win Chapter I. Enter to start or retry, T for 1 second to restart, Tab for splits, 1–3 for blessings. Esc or focus loss makes the run practice.','จบบทที่ 1 เพื่อปลดล็อก Enter เริ่มหรือลองใหม่ T ค้าง 1 วินาทีเริ่มใหม่ Tab ดูเวลา 1–3 เลือกพร Esc หรือออกจากหน้าต่างจะเป็นรอบฝึก')],
   [L('Light combo','คอมโบโจมตีเบา'),L('Press J or tap light attack once per swing. Queue the next swing before the current one ends. The fourth deals 15% more damage.','กด J หรือแตะโจมตีเบาทีละครั้ง กดล่วงหน้าได้หนึ่งจังหวะ ท่าที่ 4 แรงขึ้น 15%')],
   [L('Heavy combo','คอมโบโจมตีหนัก'),L('Press K or tap heavy attack three times. Kael winds up before the last blow, which deals 25% more damage.','กด K หรือแตะโจมตีหนัก 3 ครั้ง เคลจะถ่ายน้ำหนักก่อนท่าสุดท้ายที่แรงขึ้น 25%')],
   [L('Parry','ปัดป้อง'),L('When the blue shield flashes, press F or tap the shield just before contact. A miss leaves you exposed.','เมื่อโล่สีฟ้าวาบก่อนโดนโจมตี ให้กด F หรือแตะปุ่มโล่ ถ้าปัดพลาดจะเปิดช่องให้ศัตรูโจมตี')],
@@ -214,10 +215,10 @@ function info(which,idx=0){
  $('panel').innerHTML+='<button data-cy="btn_back" class="back">'+L('Back','กลับ')+'</button>';items.push(['',back]);bind($('panel'),items,idx)
 }
 function pause(){
- change('pause');heading(L('Paused','หยุดชั่วคราว'));
+ Race.pauseRun();change('pause');$('race').hidden=true;heading(Race.active()?Race.practice():L('Paused','หยุดชั่วคราว'));
  $('panel').innerHTML+='<p>'+stats()+'</p>'+counters()+(state.boons.length?'<p>'+state.boons.map(b=>boon(b)[0]).join(' · ')+'</p>':'')+'<nav id="sub"></nav>';
  const extra=state.mode==='story'?[[L('Route map','แผนที่'),()=>Story.map(pause),'route'],[L('Book of Memories','สมุดความทรงจำ'),()=>Story.journal(pause),'journal']]:[];
- menu($('sub'),[[L('Resume','เล่นต่อ'),resume,'resume'],...extra,[L('How to Play','วิธีเล่น'),()=>info('help'),'pause_help'],[L('Settings','ตั้งค่า'),()=>info('settings'),'pause_settings'],[L('End Run','จบรอบ'),confirmEnd,'end_run']])
+ menu($('sub'),[[L('Resume','เล่นต่อ'),Race.unpause,'resume'],...extra,[L('How to Play','วิธีเล่น'),()=>info('help'),'pause_help'],[L('Settings','ตั้งค่า'),()=>info('settings'),'pause_settings'],[L('End Run','จบรอบ'),confirmEnd,'end_run']])
 }
 function confirmEnd(){
  change('confirm');heading(L('End this run?','จบรอบนี้หรือไม่'));$('panel').innerHTML+='<p>'+L('Your current blessings and progress will be lost.','พรที่เลือกและความคืบหน้าในรอบนี้จะหายไป')+'</p><nav id="sub"></nav>';menu($('sub'),[[L('Return','กลับ'),pause,'return'],[L('End Run','จบรอบ'),()=>home(),'end_run']])
@@ -229,19 +230,19 @@ function stats(){
  return (state.room?L('Room ','ห้อง ')+state.room+' / '+(state.total||4):Story.label('hub'))+'　·　'+state.kills+L(' slain',' ศพ')+'　·　'+Math.floor(state.time/60)+':'+String(Math.floor(state.time%60)).padStart(2,'0')
 }
 function finish(){
- const won=state.phase==='won';change(state.phase);sound(state.phase);
+ change(state.phase);sound(state.phase);
  if(state.mode==='story'){Story.ending();return}
- if(won)prefs.wins++;prefs.best=Math.max(prefs.best,state.kills);save();
- heading(won?L('Eclipse Broken','สิ้นเงาคราส'):L('Fallen to Ash','กลับคืนสู่เถ้าธุลี'));
- $('panel').innerHTML+='<p>'+stats()+'</p>'+counters()+'<p class="stat">'+L('Best kills　','สถิติสูงสุด　')+prefs.best+'　·　'+L('Victories　','ชนะ　')+prefs.wins+'</p><nav id="sub"></nav>';
- menu($('sub'),[[L('New Run','เริ่มรอบใหม่'),start,'retry'],[L('Main Menu','เมนูหลัก'),()=>home(),'home']])
+ Race.result();
 }
 function choice(){
  change('choice');heading(L('Choose a Blessing','เลือกพร'),true);
  $('panel').innerHTML+='<p>'+L('Your blessing lasts for this run.','พรจะอยู่กับคุณตลอดรอบนี้')+'</p><div id="cards">'+state.choices.map((id,i)=>'<button data-cy="btn_boon_'+id+'" class="card">'+icon(id)+'<strong>'+boon(id)[0]+'</strong><span>'+boon(id)[1]+'</span><kbd>'+(i+1)+'</kbd></button>').join('')+'</div>';
+ if(Race.active()){
+  $('panel').innerHTML+='<button class="racePause">'+L('Pause','หยุดเกม')+'</button>';
+  $('panel').lastChild.onclick=pause;
+ }
  bind($('cards'),state.choices.map((id,i)=>[id,()=>{const from=state.node;Combat.choose(state,i);resume();if(from!==state.node&&state.mode==='story'){scoreCue('travel');arrival()}}]))
 }
-function start(){state=Combat.newRun(Math.floor(Math.random()*4294967296),prefs.weapon);stall=0;endDelay=0;resume()}
 function stage(){
  const s=state,story=s.mode==='story',n=s.node;
  $('quick').innerHTML=n.boss?'':(story&&!s.room?[0,6,11,9,2]:[0,1,2,3,9,4,5]).map(i=>pair(...keys()[i])).join('');
@@ -347,8 +348,9 @@ function arrival(){
  announce(msg,2)
 }
 function step(){
- const before=state.node;
+ const before=state.node,wasUnlocked=Trial.unlocked(prefs.story);
  const input={...press,move:Number(!!(held.right||press.right))-Number(!!(held.left||press.left))};press={};Combat.step(state,1/60,input);
+ if(state.mode==='story'&&!wasUnlocked&&Trial.unlocked(prefs.story))state.newTrial=true;
  if(before!==state.node){stage();scoreCue('travel');arrival()}
  if(state.phase==='dead')World.settle(state);
  if(state.dirty){state.dirty=false;save()}
@@ -372,6 +374,7 @@ function step(){
  if(e.type==='empty')announce(e.value==='heal'?(state.player.flasks?L('Health is full','พลังชีวิตเต็มแล้ว'):L('No flasks left','ยาหมดแล้ว')):L('Out of stamina','สตามินาไม่พอ'),.8);
  if(e.type==='phase2')announce((state.events.some(x=>x.type==='critical')?L('Critical!  ·  ','คริติคอล!  ·  '):'')+(state.node.boss==='keeper'?L('The bell cracks','ระฆังปริร้าว'):L('The crown ignites','มงกุฎลุกเป็นไฟ')));
  }
+ Race.tick();
  if(state.phase==='dialog')Story.dialog();
  if(state.phase==='fork')Story.map(null,true);
  if(state.phase==='choice')choice();
@@ -392,7 +395,9 @@ window.addEventListener('keydown',e=>{
  if(keyMap[k])held[keyMap[k]]=press[keyMap[k]]=true;return
  }
  if(k==='Escape'){
- if(['armory','intro','dialog','shrine','journal','reading','map'].includes(scene))options.at(-1)?.click();else if(scene==='pause')resume();else if(scene==='help'||scene==='settings')options.at(-1).click();else if(scene==='confirm')pause();
+ if(Race.active()&&['choice','count'].includes(scene)){pause();return}
+ if(['trial','records'].includes(scene)){options.at(-1)?.click();return}
+ if(['armory','intro','dialog','shrine','journal','reading','map'].includes(scene))options.at(-1)?.click();else if(scene==='pause')Race.unpause();else if(scene==='help'||scene==='settings')options.at(-1).click();else if(scene==='confirm')pause();
  return
  }
  if(scene==='choice'&&k.startsWith('Digit')){options[Number(k.at(-1))-1]?.click();return}
@@ -401,8 +406,8 @@ window.addEventListener('keydown',e=>{
  if(k==='Enter'||k==='Space')options[selection]?.click()
 });
 window.addEventListener('keyup',e=>{if(keyMap[e.code])held[keyMap[e.code]]=false});
-window.addEventListener('blur',()=>{if(scene==='play')pause()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&scene==='play')pause();music()});
+window.addEventListener('blur',()=>{if(scene==='play'||Race.active()&&['choice','count'].includes(scene))pause()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&(scene==='play'||Race.active()&&['choice','count'].includes(scene)))pause();music()});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 const ash=$('ash'),ink=ash.getContext('2d');
 let prev=performance.now(),acc=0,embers=Array.from({length:110},()=>[Math.random(),Math.random(),Math.random(),Math.random()]);
@@ -418,7 +423,7 @@ function drift(ms){
 function loop(ms){
  let dt=Math.min(.06,(ms-prev)/1000);prev=ms;
  if(feedback>0&&(feedback-=dt)<=0)$('toast').textContent='';
- music();if(!state)drift(ms);if(scene==='intro')Story.drawIntro(ms);
+ const counting=scene==='count';Race.frame();if(counting)dt=0;music();if(!state)drift(ms);if(scene==='intro')Story.drawIntro(ms);
  if(scene==='play'){
  if(noticeTime>0&&(noticeTime-=dt)<=0)$('notice').textContent='';
  if(stall>0)stall-=dt;else acc+=dt;
@@ -431,4 +436,4 @@ function loop(ms){
  }
  requestAnimationFrame(loop)
 }
-home();requestAnimationFrame(loop)
+Race.bindControls();home();requestAnimationFrame(loop)

@@ -145,7 +145,8 @@ const Combat = (() => {
     const player = {...unit('hero', 65), stamina:100, maxStamina:100,
       weapon:weaponIds.includes(weapon) ? weapon : 'sword',
       flasks:2, maxFlasks:2, regenDelay:0, buffer:null, coyote:0};
-    const s = {seed:seed>>>0, rng:seed>>>0, player, room:1, events:[],
+    if(options.mode==='trial')seed=17;
+    const s = {damageTaken:0,used:0,seed:seed>>>0, rng:seed>>>0, player, room:1, events:[],
       choices:[], boons:[], kills:0, parries:0, criticals:0, time:0};
     world.attach(s,options);
     enter(s);
@@ -160,8 +161,13 @@ const Combat = (() => {
     if (world.enter(s,enemy,random)) return;
     s.width = s.node.boss ? 520 : 1010 + 112*s.room + random(s, 100);
     s.exitX = s.width - 54;
+    function spawn(...args){
+      const e=enemy(...args);
+      if(s.mode==='trial')e.hp=e.maxHp=Math.round(e.hp*1.5);
+      s.enemies.push(e);
+    }
     if (s.node.boss) {
-      s.enemies.push(enemy('boss', 396));
+      spawn('boss',396);
       return;
     }
     const pick = (...kinds) => kinds[random(s, kinds.length)];
@@ -170,6 +176,10 @@ const Combat = (() => {
       [pick('guard','hound'), 'brute', 'hound', 'mage', pick('guard','brute')],
       [pick('hound','guard'), 'guard', 'mage', pick('hound','brute'), 'brute']
     ][s.room-1];
+    if(s.mode==='trial'){
+      kinds.push('guard','hound','brute');
+      s.width+=540;s.exitX=s.width-54;
+    }
     const spacing = (s.width - 438) / (kinds.length - 1);
     kinds.forEach((kind, i) => {
       const x = Math.round(265 + i*spacing) + random(s, 34);
@@ -177,7 +187,7 @@ const Combat = (() => {
       const y = 36 + random(s, 15);
       const sentry = i === 1 || (i === 3 && s.room === 3);
       s.platforms.push({x:Math.round(x - w/2 + (sentry ? 0 : 68)), y, w});
-      s.enemies.push(enemy(kind, x, sentry ? y : 0));
+      spawn(kind,x,sentry?y:0);
     });
   }
   function choose(s, index) {
@@ -212,7 +222,7 @@ const Combat = (() => {
   }
   function damageEnemy(s,e,base,critical=false) {
     const p=s.player;
-    const damage=Math.round(base*(has(s,'fury') ? 1.25 : 1));
+    const damage=Math.round(base*(has(s,'fury') ? 1.25 : 1)*(has(s,'resolve')&&p.hp<p.maxHp*.3?1.35:1));
     if (critical) {
       s.criticals++;
       emit(s,'critical',e,Math.min(e.hp,damage));
@@ -379,7 +389,7 @@ const Combat = (() => {
     } else if (p.action === 'heal' && p.progress>=.63 && !p.struck) {
       p.struck = true;
       const amount = Math.min(s.healAmount??48,p.maxHp-p.hp);
-      p.flasks--;
+      p.flasks--;s.used++;
       p.hp += amount;
       emit(s,'heal',p,amount);
     }
@@ -513,6 +523,7 @@ const Combat = (() => {
   }
   function hurt(s,damage,dir) {
     const p=s.player;
+    s.damageTaken+=Math.min(p.hp-(s.training?1:0),damage);
     p.hp = Math.max(s.training?1:0,p.hp-damage);
     p.flash = .16;
     p.invuln = .62;
@@ -635,12 +646,16 @@ const Combat = (() => {
       s.cleared = true;
       s.projectiles.length=0;
       emit(s,'clear',s.player);
-      if (s.mode==='classic' && s.node.boss) { s.phase='won'; return; }
+      if (s.mode!=='story' && s.node.boss) { s.phase='won'; return; }
     }
     projectiles(s,dt);
     if (s.phase==='dead') return;
     if (s.mode==='story') return world.exit(s,enter,random,emit,input);
     if (s.cleared && input.interact && Math.abs(s.player.x-s.exitX)<=32 && s.player.y===0) {
+      if(s.mode==='trial'){
+        s.choices=[['fury','breath','feather'],['blood','heart','echo'],['flask','grace','resolve']][s.room-1];
+        s.phase='choice';return;
+      }
       const pool = blessings.filter(id=>!has(s,id));
       while (s.choices.length<3 && pool.length) s.choices.push(pool.splice(random(s,pool.length),1)[0]);
       if (!s.choices.length) { s.room++; enter(s); return; }

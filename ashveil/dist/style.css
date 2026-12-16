@@ -255,3 +255,39 @@ body:not([data-scene=play]) #hud button{pointer-events:none}
  #panel .option{font-size:17px;letter-spacing:.055em}
  #panel .flank{margin:0 .55em;width:22px}
 }
+[data-cy=btn_new_run] small,.medals small{display:block;font:12px/1.25 var(--ui);letter-spacing:.05em;color:#d0b190}
+[data-cy=btn_new_run] b{font:11px var(--ui);color:#ffc677}
+[data-cy=btn_new_run] svg{vertical-align:middle}
+[data-cy=btn_new_run] span{line-height:1.2}
+[data-scene=count] #panel h2{font:90px var(--face);animation:appear .2s both}
+#race{position:fixed;right:calc(4% + 50px);top:3%;text-align:right;color:#fff3d8;font:600 17px monospace;background:#120d17da;border-top:1px solid #cc9361;box-shadow:0 3px 18px #0005}
+#race button,.racePause{padding:8px;touch-action:none}
+#again,.racePause{color:var(--gold);background:#512b2966}
+.spl{border-collapse:collapse;width:100%;font:14px monospace;margin:12px auto;text-align:right;color:#fff}
+.spl :is(td,th){padding:5px;border-bottom:1px solid #cd966528}
+.spl :first-child{text-align:left}
+.spl th{color:#dcb894;font:13px var(--ui)}
+#times .spl{margin:0;font-size:11px}
+#times .spl th{font-size:11px}
+.fast{color:#72ecad}.slow{color:#ff877b}.gold,#panel .score{color:#ffcc76}
+#panel .score{font:22px var(--face);animation:appear .5s both}
+.medals{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;font:15px var(--face);margin:12px auto}
+.medals div{border:1px solid #e7b66f45;padding:8px;background:#2f1c22a6}
+.dim{opacity:.6}
+summary{cursor:pointer}
+@media(max-width:950px),(max-height:540px){
+ #race{font-size:12px;right:calc(4% + 36px);top:1%}
+ #race button{padding:7px 5px}
+ #times .spl{font-size:10px}
+ #times .spl :is(td,th){padding:1px 3px}
+ [data-cy=btn_new_run] small{font-size:10px}
+ .spl{font-size:11px;margin:4px auto}
+ .spl :is(td,th){padding:2px}
+ .medals{font-size:13px;grid-template-columns:repeat(2,1fr)}
+ #panel .score{font-size:17px}
+}
+@media(max-width:580px){
+ #race{top:21%;right:2%}
+ #times{position:absolute;right:0;top:100%;background:#130c17d9}
+ [data-scene=choice] #race{top:0}
+}

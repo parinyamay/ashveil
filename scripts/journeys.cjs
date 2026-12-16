@@ -12,6 +12,7 @@ async function journey(browser,url,createPilot,path,shots,seed=17) {
   window.requestAnimationFrame=fn=>frameQueue.push(fn);
   window.renderNext=()=>frameQueue.splice(0).forEach(fn=>fn(performance.now()));
  });
+ if(path==='trial')await page.addInitScript(()=>localStorage.setItem('ashveil.v4',JSON.stringify({story:{wins:1}})));
  await page.goto(url);
  // A procedural fallback must not hide a missing or undecodable atlas in CI.
  const missing=await page.evaluate(()=>Object.keys(Sprites.sheets).filter(k=>!Sprites.loaded(k)));
@@ -27,9 +28,15 @@ async function journey(browser,url,createPilot,path,shots,seed=17) {
   window.renderedSprites=seen;
   const button=id=>document.querySelector('[data-cy="btn_'+id+'"]').click();
   button('audio');
-  if(path!=='classic')button('story');
+  if(path!=='trial')button('story');
   const rng=Math.random;Math.random=()=>seed/4294967296;
-  button(path==='classic'?'new_run':'skip');Math.random=rng;
+  button(path==='trial'?'new_run':'skip');Math.random=rng;
+  if(path==='trial'){
+   let clock=0;
+   Object.defineProperty(performance,'now',{value:()=>clock});
+   window.advanceClock=ms=>clock+=ms;
+   button('start_trial');
+  }
   const keys={attack:'KeyJ',heavy:'KeyK',roll:'ShiftLeft',heal:'KeyQ',parry:'KeyF',jump:'Space',interact:'KeyE'};
   window.drive=()=>{
    const initial=state.node;
@@ -42,6 +49,7 @@ async function journey(browser,url,createPilot,path,shots,seed=17) {
     if(input.move)codes.push(input.move>0?'KeyD':'KeyA');
     for(const k in keys)if(input[k])codes.push(keys[k]);
     for(const code of codes)window.dispatchEvent(new KeyboardEvent('keydown',{code}));
+    if(path==='trial'){advanceClock(1000/60);stall=0;Race.frame()}
     step();
     for(const code of codes)window.dispatchEvent(new KeyboardEvent('keyup',{code}));
     if(n%90===0){Art.frame(state,1/60);hud()}
@@ -55,6 +63,7 @@ async function journey(browser,url,createPilot,path,shots,seed=17) {
    return {room:state.room,biome:state.node.biome,phase:state.phase,second:!!window.seenII,kills:state.kills,seconds:Math.round(state.time),hp:state.player.hp,seed:state.seed,parries:state.parries,criticals:state.criticals};
   }
  },{path,seed});
+ if(path==='trial'){await page.evaluate(()=>{advanceClock(3000);renderNext()})}
  const seen=new Set();let result;
  for(let i=0;i<40;i++){
   result=await page.evaluate(()=>window.drive());
@@ -68,13 +77,19 @@ async function journey(browser,url,createPilot,path,shots,seed=17) {
  if(await page.evaluate(()=>scene!=='won'))throw Error('Ending unavailable');
  await page.waitForTimeout(300);
  if(shots)await page.screenshot({path:shots+'/'+path+'-end.png'});
- if(path!=='classic'){
+ if(path==='trial'){
+  const saved=await page.evaluate(()=>Trial.load(localStorage));
+  if(saved.pb?.splits.length!==4||Math.abs(saved.pb.total/1000-result.seconds)>1)throw Error('Trial timing mismatch');
+  await page.keyboard.press('Enter');
+  if(!await page.evaluate(()=>scene==='count'&&state.room===1&&!state.boons.length))throw Error('Retry failed');
+ }else{
+  if(!await page.evaluate(()=>document.querySelector('#panel').textContent.includes('TRIAL OF ASH')))throw Error('Unlock missing');
   await page.evaluate(()=>document.querySelector('[data-cy=btn_return_hub]').click());
   if(!await page.evaluate(()=>state.node.type==='hub'&&state.profile.lore.includes('core')&&!state.boons.length))throw Error('Core missing');
  }
  if(errors.length)throw Error(errors.join());
  const sprites=await page.evaluate(()=>[...window.renderedSprites]);
- const boss=path==='classic'?'boss':'keeper';
+ const boss=path==='trial'?'boss':'keeper';
  for(const kind of ['hero',boss,boss+' II'])if(!sprites.includes(kind))throw Error('Unrendered '+kind);
  return {path,...result,sprites};
  }finally{await page.close()}
@@ -83,7 +98,7 @@ if(require.main===module)(async()=>{
  const browser=await require('playwright').chromium.launch();
  try{
   const url=process.argv[2]||require('node:url').pathToFileURL(require('node:path').resolve('ashveil/dist/index.html')).href;
-  for(const path of ['classic','woods','gaol'])console.log(await journey(browser,url,require('./pilot.cjs'),path,process.env.SHOTS));
+  for(const path of ['trial','woods','gaol'])console.log(await journey(browser,url,require('./pilot.cjs'),path,process.env.SHOTS));
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
 module.exports=journey;

@@ -83,7 +83,8 @@ const World = (() => {
  }
  function attach(s,options={}){
   s.mode=options.mode==='story'?'story':'classic';
-  if(s.mode==='classic')return;
+  if(options.mode==='trial')s.mode='trial';
+  if(s.mode!=='story')return;
   s.profile=options.profile||profile();s.room=0;s.path=null;s.route=graph(s.seed);
   s.total=graph(s.seed,'woods').length;s.earned=0;s.dirty=false;s.secret=false;s.returnPoint=null;
   applyStats(s);

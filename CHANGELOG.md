@@ -1,5 +1,20 @@
 # ASHVEIL · Patch Notes
 
+## v4.2 · Trial of Ash
+
+[เล่นเกม](https://parinyamay.github.io/ashveil/) · [เกมออฟไลน์](https://parinyamay.github.io/ashveil/ASHVEIL-v4.2.html) · [คู่มือไทยและอังกฤษ](README.txt)
+
+- เปลี่ยน Classic เป็น Trial of Ash ปลดล็อกเมื่อจบ Story บทที่ 1 รองรับเซฟที่ชนะแล้ว สถิติ Classic เดิมแสดงแยก
+- แข่งบนเส้นทาง 4 ห้องเดิม ใช้ seed 17 เพิ่มศัตรู 3 ตัวต่อห้องปกติและเพิ่ม HP ศัตรูรวมบอส 50% เฉพาะ Trial
+- เพิ่มพร Last Resolve เพิ่มดาเมจ 35% เมื่อ HP ต่ำกว่า 30% ชุดพรทั้งสามห้องคงที่
+- จับเวลาระดับมิลลิวินาที แสดงเวลาแยกห้อง เวลาสะสม และส่วนต่างจาก PB เลือกพรระหว่างจับเวลา
+- กด Tab ดูเวลา กด T ค้าง 1 วินาทีเริ่มใหม่ การหยุดหรือสลับแท็บทำให้รอบนั้นเป็นรอบฝึก
+- เพิ่มหน้าสถิติ ประวัติ 10 รอบและตรา 6 แบบ รอบฝึกไม่มีผลต่อสถิติแข่งขันหรือรางวัล
+
+### English summary
+
+Trial of Ash replaces Classic after a Chapter I clear. The fixed four-room course adds three foes per regular room and increases enemy health by 50% in Trial only. Last Resolve boosts damage by 35% below 30% HP. Track cumulative splits against your best run, earn six cosmetic emblems and review ten recent attempts. Pause or focus loss marks a run as practice. Story progress and legacy Classic statistics are preserved separately.
+
 ## v4.1 · The Shattered Kingdom
 
 [เล่นบนเว็บ](https://parinyamay.github.io/ashveil/) · [ดาวน์โหลดเกมออฟไลน์](https://parinyamay.github.io/ashveil/ASHVEIL-v4.1.html) · [ดูแอนิเมชัน](https://parinyamay.github.io/ashveil/sprites.html)

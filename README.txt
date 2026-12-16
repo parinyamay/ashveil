@@ -1,9 +1,9 @@
-ASHVEIL v4.1 • The Shattered Kingdom • Chapter I
+ASHVEIL v4.2 • The Shattered Kingdom • Chapter I
 
-เปิด ashveil/dist/index.html ในเบราว์เซอร์ หรือใช้ไฟล์ ASHVEIL-v4.1.html ฉบับออฟไลน์
+เปิด ashveil/dist/index.html ในเบราว์เซอร์ หรือใช้ไฟล์ ASHVEIL-v4.2.html ฉบับออฟไลน์
 เลือก TH ที่หน้าชื่อเกมเพื่อเปลี่ยนเป็นภาษาไทย บนมือถือแนะนำให้หมุนจอแนวนอน
 
-Story Run
+Story Mode
 เริ่มที่ถ่านไฟสุดท้าย เดินไปทางขวา คุยกับเอลารา เลือกอาวุธกับมอร์เดรน และฝึกปัดที่เป้าซ้อม
 พบซิสเตอร์ไนราก่อนศาลความทรงจำ ประตูออกเดินทางอยู่ขวาสุด
 ผ่านกำแพงเถ้าถ่าน เลือกป่าร่ำไห้หรือคุกจมน้ำ แล้วฝ่าวิหารสนธยาไปหาผู้เฝ้าระฆัง
@@ -16,8 +16,38 @@ Story Run
 การปิดหน้าต่างหรือโหลดหน้าใหม่จะจบรอบปัจจุบัน เว็บและไฟล์ออฟไลน์เก็บเซฟแยกกันตามเบราว์เซอร์
 เกมอ่าน ashveil.v1 และเก็บข้อมูลใหม่ใน ashveil.v4 โดยไม่ลบเซฟเดิม
 
-Classic Run
-เล่นรูปแบบเดิม 4 ห้อง จบที่เวียร์และเก็บสถิติแยกจาก Story Run
+TRIAL OF ASH • บททดสอบแห่งเถ้าธุลี
+จบเนื้อเรื่องบทที่ 1 และรับแก่นความทรงจำจากผู้เฝ้าระฆัง เซฟที่เคยชนะแล้วเปิดได้ทันที
+เลือกอาวุธในคลัง กด Enter ในหน้าบททดสอบเพื่อเริ่มนับถอยหลัง 3 วินาที
+ชีวิตเดียว HP 100 สตามินา 100 ยา 2 ขวด ไม่มีผลจากศาลหรือรางวัลผลึก
+กำจัดศัตรูทุกตัว เดินไปประตูด้านขวา กด E แล้วเลือกพร 1/2/3 จบเมื่อเวียร์เฟสสองล้ม
+เวลาเริ่มเมื่อควบคุมได้ นับเวลาเลือกพรในห้องถัดไป ไม่นับช่วงภาพหยุดเมื่อปะทะ
+Tab หรือแตะเวลาเพื่อดูเวลารายห้อง เวลาสะสม และส่วนต่างจากรอบที่เร็วที่สุด
+เขียวเร็วกว่า แดงช้ากว่า ทองสถิติใหม่รายห้อง ขาวยังไม่มีเวลาเปรียบเทียบหรือเวลาเท่ากัน
+กด T หรือ ↻ ค้างหนึ่งวินาทีเพื่อเริ่มใหม่ หลังจบกด Enter เพื่อลองอีกครั้ง
+Esc หยุดเกม การหยุดหรือสลับหน้าต่างทำให้เป็นรอบฝึกถาวรสำหรับรอบนั้น
+ดูสถิติและตรา 6 แบบได้ที่ Trial of Ash → สถิติ ตราไม่มีผลกับค่าสถานะ
+ประวัติเก็บ 10 รอบล่าสุด รวมรอบฝึกที่แสดงแยกไว้ รอบฝึกไม่มีผลต่อสถิติและรางวัล
+สถิติผูกกับเบราว์เซอร์และที่อยู่เกม เซฟเว็บกับไฟล์ออฟไลน์อาจแยกกัน
+
+Trial of Ash • Speedrun Mode
+Finish Story Chapter I and receive the Memory Core to unlock the trial. Previous Story clears count.
+Select a weapon in Armory. Press Enter on Start. After 3–2–1, clear each room and use E at the gate.
+Move with A/D, jump with Space, roll with Shift, parry with F and heal with Q. R changes weapons.
+Tap J four times for a light chain or K three times for a heavy chain. Tap J after a parry to counter.
+One life, 100 HP, 100 stamina and two flasks. Story upgrades and rewards stay in Story.
+The fixed course runs through Ashen Ramparts, Vesper Cloister, Cinder Bridge and The Hollow Throne.
+Choose 1/2/3 or tap a card. Selection time counts toward the next room. Forced hit freezes are excluded.
+1   Cinder Edge / Deep Breath / Raven Step
+2   Blood Rite / Iron Heart / Bell Echo
+3   Sacred Vessel / Grace / Last Resolve (+35% damage below 30% HP)
+Defeat phase II of Veyr to stop the clock. Tab or tap the timer to toggle splits.
+Gold marks the fastest room. Green and red show cumulative gains and losses against your PB.
+Hold T or ↻ for one second to restart. Enter retries after results. Esc pauses.
+Pausing or losing focus switches this attempt to Practice, excluded from records and awards.
+Open Records for best times, emblems and the last ten attempts. Data stays in this browser.
+The timer uses performance.now(). Local records use ashveil.trial.4.2. Legacy wins stay separate.
+SS < 02:30 · S < 03:30 · A < 05:00 · B < 07:00 · C ≥ 07:00
 
 คลังอาวุธ
 เลือกอาวุธเริ่มต้นจากเมนูคลังอาวุธก่อนเริ่มรอบ กด R หรือแตะชื่ออาวุธใต้แถบพลังชีวิตเพื่อสลับระหว่างเล่น
@@ -57,12 +87,12 @@ Shift หรือ L  กลิ้งหลบ ใช้สตามินา 24
 Q  ดื่มยา ฟื้นพลังชีวิตสูงสุด 48
 R  สลับอาวุธ
 E  คุย สำรวจ จุดไฟ หรือเข้าประตู
-M  แผนที่ใน Story Run
+M  แผนที่ใน Story Mode
 Esc  หยุดเกม หรือกลับ
 1 / 2 / 3  เลือกพร
 
 สังเกตเส้นเล็งของนักเวทแล้วกระโดดหรือกลิ้งหลบลูกพลังสีม่วง
-โหมดคลาสสิกให้กำจัดศัตรูให้ครบ 3 ห้องแล้วปราบราชันไร้มงกุฎ เมื่อตายจะเสียพรทั้งหมด
+Trial of Ashให้กำจัดศัตรูให้ครบ 3 ห้องแล้วปราบราชันไร้มงกุฎ เมื่อตายจะเสียพรทั้งหมด
 การตั้งค่า สถิติ และอาวุธเริ่มต้นจะบันทึกในเบราว์เซอร์เมื่ออนุญาตให้เก็บข้อมูล
 
 เพลงต้นฉบับ Vespers Under the Black Sun จะเริ่มหลังจากกดปุ่มหรือแตะหน้าจอ
@@ -70,6 +100,8 @@ Esc  หยุดเกม หรือกลับ
 ปุ่มเสียงทั้งหมดใช้เปิดหรือปิดทั้งเพลงและเสียงเอฟเฟกต์
 
 Source
+ashveil/dist/trial.js    Clock, splits, ranks and local records
+ashveil/dist/trial-ui.js Trial lobby, countdown, results and controls
 ashveil/dist/world.js    Route graph, rooms, hazards, profile and rewards
 ashveil/dist/story.js    Prologue, dialogue, shrine, journal and map
 ashveil/dist/scenery.js  Parallax backgrounds
@@ -85,7 +117,7 @@ Run the combat and animation tests with Node.js 22 from the extracted directory.
 node --test *.cjs
 
 Build the offline edition with Python 3
-python3 scripts/bundle.py ../ASHVEIL-v4.1.html
+python3 scripts/bundle.py ../ASHVEIL-v4.2.html
 
 Optional browser checks require Playwright and Chromium.
 node scripts/smoke.cjs

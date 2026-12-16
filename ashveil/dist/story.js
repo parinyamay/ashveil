@@ -146,6 +146,7 @@ const Story=(()=>{
   $('panel').innerHTML+='<p class="quote">'+(won?L(...lore.core[1]):L('The fire remembers you. Your blessings fade, but your shards remain.','กองไฟยังจดจำเจ้า พรเลือนหายไป แต่เศษผลึกยังคงอยู่'))+'</p>'+
    (won?'<p class="stat">'+L('Memory Core received · Bell Echo blessing unlocked','ได้รับแก่นความทรงจำ · ปลดล็อกพรเสียงสะท้อนระฆัง')+'</p>':'')+
    '<p>'+stats()+'</p>'+counters()+'<p class="stat">◆ +'+state.earned+'　·　'+L('Deaths ','ตาย ')+prefs.story.deaths+'　·　'+L('Victories ','ชนะ ')+prefs.story.wins+'</p><nav id="sub"></nav>';
+  if(state.newTrial)$('sub').insertAdjacentHTML('beforebegin','<p class="score">✦ '+L('Unlocked','ปลดล็อกแล้ว')+' · TRIAL OF ASH</p>');
   menu($('sub'),[[L('Return to the Last Ember','กลับสู่ถ่านไฟสุดท้าย'),startStory,'return_hub'],[L('Main Menu','เมนูหลัก'),()=>home(),'home']]);
  }
  return {label,opening,drawIntro,startStory,dialog,shrine,journal,map,ending,resumeStory};
