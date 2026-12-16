@@ -109,3 +109,24 @@ test('threat changes with alert, combat, elite and boss state',()=>{
  e.hp=0;assert.equal(Score.mood(s),0);
  s.node.boss='keeper';e.enraged=true;assert.equal(Score.mood(s),4)
 });
+test('area rhythms and sound palettes remain distinct in full combat',()=>{
+ const rhythms=new Set(),leads=new Set();
+ for(const mode of ['hub','ramparts','woods','gaol','cloister','bridge','keeper','boss','enraged','resonance']){
+  const {score,ctx,voices}=studio();
+  for(let i=0;i<720;i++){score.update(mode,.75,{heat:2,room:1});ctx.currentTime+=1/60}
+  const notes=voices.filter(v=>!v.buffer);
+  rhythms.add([...new Set(notes.slice(0,40).map(v=>Math.round(100*v.startTime)))].join());
+  leads.add(notes.slice(0,16).map(v=>Math.round(v.frequency.value)).join());
+  assert(notes.every(v=>v.endTime>v.startTime&&v.endTime-v.startTime<8));
+ }
+ assert.equal(rhythms.size,10);assert.equal(leads.size,10)
+});
+test('rooms within ramparts switch arrangement even when the biome stays the same',()=>{
+ const arrangements=new Set();
+ for(const type of ['combat','elite','traversal','treasure']){
+  const {score,ctx,voices}=studio();
+  for(let i=0;i<240;i++){score.update('ramparts',1,{type,room:2});ctx.currentTime+=1/60}
+  arrangements.add(voices.map(v=>Math.round(v.frequency.value)).join());
+ }
+ assert.equal(arrangements.size,4)
+});

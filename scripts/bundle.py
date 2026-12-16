@@ -6,7 +6,7 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 src = root / 'ashveil' / 'dist'
-target = Path(sys.argv[1]) if len(sys.argv) > 1 else root.parent / 'ASHVEIL-v4.3.html'
+target = Path(sys.argv[1]) if len(sys.argv) > 1 else root.parent / 'ASHVEIL-v4.3.1.html'
 html = (src / 'index.html').read_text(encoding='utf-8')
 html = html.replace('<link rel="stylesheet" href="style.css">',
                     '<style>' + (src / 'style.css').read_text(encoding='utf-8') + '</style>')

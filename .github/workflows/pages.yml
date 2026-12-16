@@ -23,8 +23,17 @@ jobs:
         run: node --test *.cjs
       - name: Bundle the standalone game
         run: |
-          python3 scripts/bundle.py ashveil/dist/ASHVEIL-v4.3.html
-          cp ashveil/dist/ASHVEIL-v4.3.html ashveil/dist/ASHVEIL-v4.html
+          python3 scripts/bundle.py ashveil/dist/ASHVEIL-v4.3.1.html
+          cp ashveil/dist/ASHVEIL-v4.3.1.html ashveil/dist/ASHVEIL-v4.html
+      - name: Preserve the v4.3 download link
+        uses: actions/checkout@v7
+        with:
+          ref: 40caab8f6266f3f209efe9894d2cd5cae27187be
+          path: previous43
+          persist-credentials: false
+      - run: python3 previous43/scripts/bundle.py ashveil/dist/ASHVEIL-v4.3.html
+      - name: Build the standalone soundtrack comparison
+        run: python3 scripts/audition.py previous43/ashveil/dist/music.js ashveil/dist/sound-room.html
       - name: Preserve the v4.2.1 download link
         uses: actions/checkout@v7
         with:

@@ -1,5 +1,13 @@
 # ASHVEIL · Patch Notes
 
+## v4.3.1 · Music of Aethermoor
+
+[ฟังเทียบเพลงเก่าและใหม่](https://parinyamay.github.io/ashveil/sound-room.html) · [HTML ออฟไลน์](https://parinyamay.github.io/ashveil/ASHVEIL-v4.3.1.html)
+
+- เขียนเพลงใหม่ให้ถ่านไฟสุดท้าย กำแพง ป่า คุก วิหาร สะพาน และเวียร์ แต่ละพื้นที่ใช้ทำนอง เครื่องดนตรี และจังหวะเฉพาะตัว
+- ห้องพัก หีบ ศาล และทางลับเล่นทำนองพื้นที่ด้วยเสียงกล่องดนตรี ห้อง Elite เพิ่มเสียงแตรและกลอง ระหว่างเลือกพรหรือหยุดเกมจะลดเสียงลงโดยรักษาตำแหน่งเพลง
+- New location-specific arrangements keep their own pulse during combat. Veyr now has a royal fanfare separate from the menu. Combat rules and Trial records are unchanged.
+
 ## v4.3 · Combat Balance & Dynamic Atmosphere
 
 [เล่นเกม](https://parinyamay.github.io/ashveil/) · [HTML ออฟไลน์](https://parinyamay.github.io/ashveil/ASHVEIL-v4.3.html) · [ผลก่อนและหลัง](docs/balance-v4.3.md)

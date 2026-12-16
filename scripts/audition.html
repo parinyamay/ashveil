@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ASHVEIL · Sound Room</title>
+<style>
+*{box-sizing:border-box}body{background:radial-gradient(ellipse at top,#391722,transparent 70%),#0e0c14;color:#f4dfc7;margin:0;padding:4vh 4vw;font:16px system-ui;text-align:center}
+main{max-width:650px;margin:auto}h1{font:clamp(34px,7vw,59px) Georgia;letter-spacing:.13em;margin:0;color:#ffd898}
+header{letter-spacing:.28em;font:14px Georgia;color:#c49674;margin:.7em auto 1.5em}
+button{color:#dfcfbf;background:#19141dcc;cursor:pointer;padding:13px;border:1px solid #654033;font:inherit}
+button[aria-pressed=true]{background:linear-gradient(110deg,#71281b,#37141b);border-color:#e9ac64;color:#ffda94}
+nav,section{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:12px auto}
+section button{text-align:left;padding:14px 12px;font:17px Georgia}
+small{display:block;font:13px system-ui;margin-top:5px;color:#b99a87}
+#play{width:100%;color:#ffda94;border-color:#e9ac64}
+p{font-size:14px;color:#cfb59c}
+</style>
+<main><h1>ASHVEIL</h1><header>S O U N D　 R O O M</header>
+<nav><button id="old">A · v4.3</button><button id="next">B · v4.3.1</button></nav>
+<section id="tracks"></section>
+<nav><button id="calm">สำรวจ</button><button id="fight">ต่อสู้</button></nav>
+<button id="play">▶　เล่นเพลง</button>
+<p>เลือกพื้นที่แล้วกด A หรือ B เพื่อเทียบเพลงจากเกมทั้งสองเวอร์ชัน</p></main>
+<script>
+const versions=[(()=>{
+/* engine A */
+return Score})(),(()=>{
+/* engine B */
+return Score})()];
+const tracks=[
+ ['hub','The Last Ember','เปียโนกับไฟในเตา'],['ramparts','Ashen Ramparts','กลองเดินทัพ · 4/4'],
+ ['woods','Weeping Woods','ขลุ่ยกับพิณ · 3/4'],['gaol','Sunken Gaol','เบสต่ำกับเสียงโซ่ · 5/4'],
+ ['cloister','Vesper Cloister','ออร์แกนและเสียงประสาน'],['bridge','Cinder Bridge','เครื่องสายตี · 7/8'],
+ ['keeper','The Bell Keeper','ระฆังโบสถ์'],['boss','Veyr','แตรพิธีราชัน']];
+const $=id=>document.getElementById(id);
+let ctx,engine,bus,version=1,index=1,combat=false,playing=false;
+function update(){
+ if(!playing)return;
+ const [id]=tracks[index];
+ const mode=combat&&id==='keeper'?'resonance':combat&&id==='boss'?'enraged':id;
+ engine.update(mode,.8,{heat:combat?2:0,ambient:.72,room:index})
+}
+function paint(){
+ const mark=(el,on)=>el.setAttribute('aria-pressed',String(on));
+ mark($('old'),!version);mark($('next'),!!version);
+ mark($('calm'),!combat);mark($('fight'),combat);
+ [...$('tracks').children].forEach((b,i)=>mark(b,i===index));
+ $('play').textContent=playing?'Ⅱ　หยุดเพลง':'▶　เล่นเพลง';
+}
+function stop(){
+ playing=false;
+ if(engine){engine.stop();bus.gain.setTargetAtTime(0,ctx.currentTime,.015);
+ const old=bus;setTimeout(()=>old.disconnect(),150);engine=null}
+ paint()
+}
+function start(){
+ stop();ctx??=new AudioContext();ctx.resume();
+ bus=ctx.createGain();bus.connect(ctx.destination);
+ engine=versions[version].create(ctx,bus);playing=true;paint();update()
+}
+tracks.forEach(([,title,detail],i)=>{
+ const b=document.createElement('button');
+ b.innerHTML=title+'<small>'+detail+'</small>';b.onclick=()=>{index=i;start()};$('tracks').append(b)
+});
+$('old').onclick=()=>{version=0;start()};$('next').onclick=()=>{version=1;start()};
+$('calm').onclick=()=>{combat=false;start()};$('fight').onclick=()=>{combat=true;start()};
+$('play').onclick=()=>playing?stop():start();
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+setInterval(update,50);paint();
+</script></html>

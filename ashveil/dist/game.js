@@ -79,13 +79,14 @@ function sound(type,value){
 function scoreCue(type){if(prefs.sound&&!document.hidden)score?.cue(type)}
 function music(){
  if(!score)return;
- const story=state?.mode==='story',boss=state?.node.boss;
+ const story=state?.mode==='story',boss=state?.node?.boss;
  const mode=scene==='intro'?'intro':scene==='won'?(story?'memory':'victory'):scene==='dead'?'death':
-   !state?'home':scene!=='play'?'pause':boss==='keeper'?(state.enemies[0].enraged?'resonance':'keeper'):
+   !state?'home':boss==='keeper'?(state.enemies[0].enraged?'resonance':'keeper'):
    !boss?state.node.biome:state.enemies[0].enraged?'enraged':'boss';
  const audible=prefs.sound&&!document.hidden;
+ const subdued=state&&!['play','won','dead','ending'].includes(scene);
  const heat=!prefs.dynamic?0:prefs.intensity===1?1:prefs.intensity===2?3:Score.mood(state);
- score.update(mode,audible?prefs.music/100:0,{ambient:audible?prefs.ambient/100:0,heat,trial:state?.mode==='trial'})
+ score.update(mode,audible?prefs.music/100*(subdued?.28:1):0,{ambient:audible?prefs.ambient/100*(subdued?.28:1):0,heat,room:state?.room,type:state?.node?.type,trial:state?.mode==='trial'})
 }
 window.addEventListener('pointerdown',unlock,{passive:true});
 const arms=['sword','spear','hammer','twins'];
@@ -199,7 +200,7 @@ document.addEventListener('fullscreenchange',()=>{if(scene==='home')util()});
 function toast(msg){$('toast').textContent=msg;feedback=2}
 function home(idx=0){
  Race.reset();state=null;change('home');
- $('chapter').textContent=L('The Shattered Kingdom','อาณาจักรที่แตกสลาย')+'  ·  v4.3';
+ $('chapter').textContent=L('The Shattered Kingdom','อาณาจักรที่แตกสลาย')+'  ·  v4.3.1';
  menu($('mainmenu'),[[L('Story Mode','โหมดเนื้อเรื่อง'),()=>prefs.story.seen?Story.startStory():Story.opening(),'story'],[Race.label(),Race.lobby,'new_run'],[L('Armory','คลังอาวุธ'),armory,'armory'],[L('How to Play','วิธีเล่น'),()=>info('help'),'help'],[L('Settings','ตั้งค่า'),()=>info('settings'),'settings']],idx);
  $('hint').innerHTML=pair('↑ ↓',L('Navigate','เลื่อนเมนู'))+pair('Enter',L('Select','เลือก'));util()
 }

@@ -1,7 +1,13 @@
-ASHVEIL v4.3 • The Shattered Kingdom • Chapter I
+ASHVEIL v4.3.1 • The Shattered Kingdom • Chapter I
 
-เปิด ashveil/dist/index.html ในเบราว์เซอร์ หรือใช้ไฟล์ ASHVEIL-v4.3.html ฉบับออฟไลน์
+เปิด ashveil/dist/index.html ในเบราว์เซอร์ หรือใช้ไฟล์ ASHVEIL-v4.3.1.html ฉบับออฟไลน์
 เลือก TH ที่หน้าชื่อเกมเพื่อเปลี่ยนเป็นภาษาไทย บนมือถือแนะนำให้หมุนจอแนวนอน
+
+v4.3.1 • Sound Room
+https://parinyamay.github.io/ashveil/sound-room.html
+เลือกพื้นที่แล้วสลับ A และ B เพื่อฟังเพลงเดิมกับเพลงใหม่ กดต่อสู้เพื่อฟังช่วงปะทะหรือบอสเฟสสอง
+Pick a location and compare A (v4.3) with B (v4.3.1). The combat button selects phase II for bosses.
+Build locally with python3 scripts/audition.py path/to/old/music.js sound-room.html
 
 v4.3 • Combat and audio
 ตั้งค่า → สัญญาณโจมตี เลือกออร่า แบบเดิม หรือทั้งสองแบบ ปรับความเข้ม ลดแสงวาบ หรือเปลี่ยนชุดสีได้
@@ -135,7 +141,7 @@ Run the combat and animation tests with Node.js 22 from the extracted directory.
 node --test *.cjs
 
 Build the offline edition with Python 3
-python3 scripts/bundle.py ../ASHVEIL-v4.3.html
+python3 scripts/bundle.py ../ASHVEIL-v4.3.1.html
 
 Optional browser checks require Playwright and Chromium.
 node scripts/smoke.cjs

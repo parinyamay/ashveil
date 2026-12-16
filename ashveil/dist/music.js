@@ -1,4 +1,4 @@
-// ASHVEIL • "Vespers under the black sun" — 6/8, D minor.
+// ASHVEIL • "Vespers under the black sun" — main theme in 6/8, D minor.
 // Each row gives a bass, three string voices, and the tune as [eighth, note, length].
 const Score = (() => {
   const verse = [
@@ -38,21 +38,33 @@ const Score = (() => {
     eb=[39,51,55,58], sus=[33,50,52,57], open=[38,50,57,62],
     em=[40,52,55,62], am=[33,48,52,57], gm9=[31,53,58,69],
     dim=[37,49,55,58], major=[38,50,54,57];
+  // Each score has its own metre, eighth-note duration and bass progression.
+  // Positive numbers start a note, zero sustains it, -1 breathes.
+  const areas={
+    hub:{step:.49,roots:[38,34,41,36,31,34,33,38],line:[
+      [69,0,65,64,0,62],[62,0,0,-1,65,69],[72,0,69,0,67,65],[64,0,0,60,0,-1],
+      [62,0,67,0,70,69],[65,0,62,0,60,58],[61,0,64,69,0,67],[65,64,62,0,0,-1]]},
+    ramparts:{step:.333,roots:[38,38,34,36,38,41,31,33],line:[
+      [50,0,50,53,57,0,-1,57],[60,57,53,0,50,0,-1,-1],[58,0,53,0,50,53,58,0],[55,0,52,48,0,-1,48,49],
+      [50,0,57,57,62,0,65,62],[60,57,53,0,57,0,-1,53],[55,0,58,55,50,0,-1,50],[52,0,49,0,45,0,48,49]]},
+    woods:{step:.378,roots:[43,39,46,41,43,48,39,41],line:[
+      [86,0,82,81,0,79],[-1,75,79,82,0,-1],[77,0,82,0,84,86],[81,0,0,-1,-1,77],
+      [79,82,86,0,89,86],[84,0,-1,79,75,0],[82,0,79,0,77,75],[77,0,81,0,84,0]]},
+    gaol:{step:.401,roots:[33,34,33,28,29,26,34,28],line:[
+      [45,0,0,-1,46,45,0,-1,40,0],[41,0,0,0,-1,46,0,0,-1,-1],
+      [45,0,-1,52,0,51,0,46,45,0],[40,0,0,0,-1,-1,47,0,46,0],
+      [41,0,0,48,0,0,-1,45,0,41],[38,0,45,0,0,41,40,0,-1,-1],
+      [46,0,-1,53,0,52,0,46,0,41],[40,0,0,-1,41,40,0,0,-1,-1]]},
+    cloister:{step:.522,roots:[36,43,32,39,41,36,31,36],line:[
+      [72,0,0,0,67,0,68,0],[70,0,0,0,67,0,-1,-1],[68,0,72,0,75,0,74,72],[70,0,0,0,0,0,-1,67],
+      [65,0,68,0,72,0,77,0],[75,0,0,74,72,0,67,0],[71,0,74,0,79,0,77,74],[72,0,0,0,0,0,-1,-1]]},
+    bridge:{step:.213,roots:[40,41,40,38,36,35,41,35],line:[
+      [64,67,71,76,0,71,67],[65,69,72,77,76,72,69],[64,67,71,79,0,76,71],[74,69,65,62,0,65,69],
+      [72,76,79,84,0,79,76],[71,75,78,83,0,78,75],[77,76,72,69,65,69,72],[75,71,66,63,0,66,71]]}
+  };
   const chapter={
-    bridge:[[open,50,57,62,65,64,62],[eb,63,58,0,67,65,63],[g,55,62,67,70,69,67],[a,64,61,57,0,61,64],
-      [d,69,65,64,62,0,57],[bb,58,62,65,70,69,65],[dim,64,67,70,73,0,70],[sus,69,64,62,61,0,57]],
     intro:[[open,69,0,0,65,64,62],[bb,62,0,0,-1],[eb,63,0,0,67],[sus,64,0,0,62,61],
       [d,57,0,0,62],[g,58,0,0,55],[dim,52,0,0,55],[a,61,0,0,-1]],
-    hub:[[dm9,69,0,65,64,0,62],[bb,62,0,0,-1,65],[f,60,0,0,65,0,69],[c,67,0,0,-1,64],
-      [g,62,0,67,70],[bb,69,0,0,65,0,62],[sus,64,0,0,62],[open,62,0,0,-1]],
-    ramparts:[[d,62,0,57,62,65,0],[c,67,0,0,64,0,60],[bb,65,0,62,58,0,62],[a,61,0,0,-1,57,61],
-      [d,65,0,64,62,0,69],[f,72,0,0,69,0,65],[g,67,0,65,62,0,58],[a,57,0,61,64,0,61]],
-    woods:[[g,-1,74,0,70,0,69],[eb,67,0,0,-1,63],[bb,-1,65,0,70,72,74],[gm9,69,0,0,-1],
-      [em,71,0,67,0,64],[am,-1,69,0,72],[d,69,0,65,0,62],[open,-1,62,0,69,0,72]],
-    gaol:[[am,57,0,0,-1],[bb,-1,0,58,57,0,53],[em,52,0,0,55],[dim,-1,0,55,0,58],
-      [d,57,0,0,62],[eb,63,0,0,-1],[sus,62,0,0,57,0,52],[a,49,0,0,-1]],
-    cloister:[[open,62,0,0,69],[dm9,65,0,64,62],[eb,63,0,0,67,0,70],[bb,69,0,0,65],
-      [g,67,0,0,62],[dim,61,0,0,64,0,67],[sus,69,0,0,62],[a,61,0,0,-1]],
     keeper:[[d,62,0,0,57,62,63],[eb,67,0,63,0,62],[d,65,0,64,62,0,57],[dim,58,0,0,61],
       [g,67,0,0,70,69,67],[eb,70,0,67,63],[sus,64,0,62,57,0,62],[a,61,0,0,-1,57,61]],
     resonance:[[eb,75,0,74,70,67,0],[d,69,0,65,64,62,0],[dim,61,0,64,67,0,70],[d,69,0,0,62,65,69],
@@ -60,8 +72,8 @@ const Score = (() => {
     memory:[[bb,69,0,0,65,64,62],[f,60,0,0,65],[g,62,0,0,67,0,70],[c,72,0,0,-1],
       [bb,74,0,0,69],[sus,64,0,0,62],[major,66,0,0,69],[open,62,0,0,-1]]
   };
-  const steps={home:.35,explore:.292,boss:.225,enraged:.195,pause:.41,victory:.34,death:.59,bridge:.295,
-    intro:.43,hub:.50,ramparts:.39,woods:.43,gaol:.445,cloister:.41,keeper:.238,resonance:.19,memory:.397};
+  const steps={home:.35,explore:.292,boss:.225,enraged:.195,pause:.41,victory:.34,death:.59,
+    intro:.43,keeper:.238,resonance:.19,memory:.397};
   // Escalate immediately. Hold a cleared phrase for four seconds before resolving.
   function mood(s){
     if(!s||!s.room)return 0;
@@ -81,28 +93,9 @@ const Score = (() => {
       return g;
     }
     const master = gain(destination, 0);
-    const mix = gain(master, 1),airBus=gain(destination,0),pulse=gain(mix,0);
+    const mix = gain(master, 1),airBus=gain(destination,0);
     let heat=0,pending=0,lastThreat=-10,airLevel=0,duckUntil=0;
     function duck(){duckUntil=ctx.currentTime+.32}
-    function layers(t,rows){
-      const beat=tick%6,bar=Math.floor(tick/6)%rows.length;
-      if(!beat&&heat!==pending){
-        // Resolve the last combat phrase over the incoming harmony.
-        if(heat>=2&&!pending){
-          const [,lo,mid,hi]=rows[bar][0];
-          for(const [i,n] of [hi,mid,lo].entries())tone(t+i*.27,hz(n),pluck,.052,.016,.05,1.64,i*.32-.32)
-        }
-        heat=pending;pulse.gain.setTargetAtTime([0,.36,.77,1,1][heat],t,.44)
-      }
-      if(!heat)return;
-      const chord=rows[bar][0];
-      if(beat%3===0||heat>1&&beat===5){
-        tone(t,110,bass,.125,.006,0,.42,.03,45,pulse);
-        tone(t,hz(chord[0]),strings,.054,.038,.18,.54,-.32,0,pulse)
-      }
-      if(heat>1)tone(t,hz(chord[1+beat%3]),pluck,.048,.015,.03,.45,beat%2?.45:-.45,0,pulse);
-      if(heat===3&&beat%3===0)tone(t,hz(chord[3]),reed,.058,.08,.3,.58,.35,0,pulse)
-    }
     // A diffuse stereo hall with a short pre-delay and dark, decorrelated tails.
     const hall = ctx.createConvolver();
     const sr = ctx.sampleRate;
@@ -204,13 +197,137 @@ const Score = (() => {
           tone(t+.2,220,reed,.095,.18,.06,1.1,-.2,0,effects);
       }
     }
+    const horn=wave([0,1,.85,.61,.39,.32,.16,.09,.04]);
+    const pipe=wave([0,1,.05,.11,.012,.02]);
+    const organ=wave([0,1,.69,.12,.51,.04,.08,0,.15]);
+    const choir=wave([0,1,.18,.05,.21,.58,.32,.04,.01,.12,.06]);
+    const gut=wave([0,1,.12,.75,.17,.43,.11,.21,.03,.09]);
+    const iron=wave([0,1,.07,.024,.6,.03,0,.43,.09,0,.26]);
+    let room=0;
+    function atmosphere(t){
+      if(heat===pending)return;
+      if(heat>=2&&!pending)tone(t,440,pipe,.032,.03,.32,1.5,.2);
+      heat=pending;
+    }
+    function playArea(t,opts){
+      const {line,step:base,roots}=areas[mode],size=line[0].length;
+      const i=tick%size,bar=Math.floor(tick/size);
+      if(!i){atmosphere(t);room=opts.room||0}
+      const phrase=bar%line.length,turn=Math.floor(bar/line.length)%4;
+      const row=line[phrase],root=roots[phrase],side=bar%2?-.48:.48;
+      // In the second strain answer the lead with a lower fifth or a high octave.
+      const raw=row[i],note=raw>0&&turn===2&&phrase%2===1?raw+(mode==='woods'||mode==='bridge'?-12:12):raw;
+      const quiet=['treasure','rest','shrine','secret'].includes(opts.type);
+      const step=base*[1,.94,.86,.79][heat]*(opts.trial?.94:1);
+      const force=heat/3,accent=turn===1||turn===3||(room>0&&room%2===0);
+      let length=1;
+      while(i+length<size&&row[i+length]===0)length++;
+      const sustain=step*length;
+      const strike=(pitch,wave,level,release,pan=0,delay=0)=>
+        tone(t+delay,hz(pitch),wave,level,.006,.018,release,pan);
+      if(quiet){
+        // Sanctuary and treasure rooms turn the local theme into a music box.
+        if(!i)tone(t,hz(root),pipe,.072,.18,step*size*.7,1.05,-.18);
+        if(note>0){
+          strike(note,pluck,.112,1.81,side);
+          tone(t+.011,hz(note)*2.009,null,.024,.009,0,1.13,-side)
+        }
+        if(i%2===1)strike(root+(i===1?19:12),pipe,.05,1.39,-side)
+      }else if(mode==='hub'){
+        // Felt keys over a walking left hand. No sustained string pad.
+        if(note>0){
+          strike(note,pluck,.158,2.55,.13);
+          tone(t+.003,hz(note)*2.003,null,.042,.004,0,.62,.14);
+        }
+        if(!i)strike(root,bass,.14,3.3,-.23);
+        if(i===2||i===4)strike(root+(i===2?7:12),pipe,.075,1.6,-.34);
+        if(turn%2&&i===3)strike(root+19,pluck,.03,1.6,.33);
+        if(!i||i===4)rustle(t+.17,1.4,.09,.11,.52*noise());
+      }else if(mode==='ramparts'){
+        // Four-square low brass calls, bowed ostinato and a marching snare.
+        if(note>0)tone(t,hz(note),horn,.086,.046,sustain*.61,.26,-.22);
+        if(i%2===0||heat>1)tone(t,hz(root+(i%4===2?7:0)),strings,.097,.024,.095,.21,.29);
+        if(!i||i===4||i===7&&accent)drum(t,.19+force*.045,i?65:49);
+        if(i===2||i===6||i===7&&heat>1){
+          rustle(t,1.66,.32,.153,.23,section);
+          if(heat===3||accent)rustle(t+.092,1.84,.19,.086,.27,section)
+        }
+        if(heat&&note>0&&i%2===0)strike(note+12,reed,.022+.021*force,.37,.4);
+      }else if(mode==='woods'){
+        // High breathy woodwind. A distant second flute answers over harp.
+        if(note>0){
+          tone(t,hz(note)*.983,pipe,.084,.061,sustain*.58,.33,side,hz(note));
+          tone(t+step*1.45,hz(note)*1.002,null,.025,.09,.07,.77,-side);
+          rustle(t,.82,.046,.25,side)
+        }
+        if(i%2===0||heat>1)strike(root+[0,7,12,19,7,12][i],pluck,.078,1.12,-side);
+        if(!i)rustle(t,.24,.12,step*6,side);
+        if(heat&&(!i||i===3||heat===3&&i===5))drum(t,.055+.07*force,92);
+        if(accent&&i===4)strike(root+31,pipe,.035,.75,.48);
+      }else if(mode==='gaol'){
+        // Five slow beats grouped 3+2, bowed sub bass, chain and water.
+        if(note>0)tone(t,hz(note),gut,.085,.14,sustain*.66,.52,-.13);
+        if(!i||i===6)tone(t,hz(root)*1.06,bass,.155,.055,.34,.98,0,hz(root));
+        if(i===3||i===8||heat>=2&&i%2===0){
+          strike(root+30,iron,.054,.58,side);
+          tone(t+.053,hz(root+30)*1.419,null,.027,.003,0,.79,-side);
+          rustle(t,1.87,.146,.12,side,section)
+        }
+        if(i===1||i===7)tone(t+.06,hz(root+38),null,.055,.004,0,.41,-side,hz(root+43),airBus);
+        if(!i||heat&&i%2===0)drum(t,.115+.035*force,39);
+        if(accent&&!i)tone(t,hz(root+19),pipe,.042,.46,.9,1.51,.33);
+      }else if(mode==='cloister'){
+        // Processional organ chords and staggered choral entries.
+        if(!i){
+          const third=[3,3,4,4,3,3,4,3][phrase];
+          for(const [j,n] of [root,root+12+third,root+19].entries())
+            tone(t+j*.026,hz(n),organ,j?.041:.067,.18,step*6.9,.72,(j-1)*.35);
+          if(phrase%2===0)bell(t,root+24,.061,-.45)
+        }
+        if(note>0){
+          tone(t,hz(note-12),choir,.052,.16,sustain*.7,.55,-.23);
+          tone(t+.04,hz(note)*1.003,pipe,.052,.19,sustain*.69,.58,.34)
+        }
+        if(heat&&i%2===0)strike(root+(i%4?19:12),organ,.032+.035*force,.74,.2);
+        if(heat>=2&&i%(heat===3?2:4)===0)drum(t,.114,52);
+      }else{
+        // Seven eighths grouped 3+2+2, hammered strings and syncopated toms.
+        const down=i===0||i===3||i===5;
+        if(note>0){
+          strike(note,gut,.081,.49,side);
+          strike(note-12,pluck,.07,.32,-side,.014)
+        }
+        if(down){
+          drum(t,.167+.04*force,[49,0,0,85,0,63][i]);
+          tone(t,hz(root+(i===3?7:0)),horn,.098,.023,.121,.19,-.12)
+        }
+        if(!down||heat){
+          rustle(t,1.31,.148,.086,.38,section);
+          if(heat>1||accent)strike(root+19,iron,.03,.15,-.36,step*.51)
+        }
+      }
+      if(opts.type==='elite'&&mode!=='hub'&&i%3===0){
+        tone(t,hz(root+7),horn,.065,.06,.17,.41,-side);
+        drum(t+.065,.077,74)
+      }
+      if(opts.type==='traversal'&&i%2)strike(root+(i%4===1?24:31),pipe,.051,.73,side);
+      // Room entrances get a brief local response; the phrase keeps running.
+      if(opts.room&&opts.room!==lastRoom&&tick>0){
+
+        const voice={hub:pluck,ramparts:horn,woods:pipe,gaol:iron,cloister:organ,bridge:gut}[mode];
+        for(const [j,n] of [0,7,12].entries())strike(root+12+n,voice,.047,.67,side,j*step*.48);
+      }
+      lastRoom=opts.room;
+      return step
+    }
+    let lastRoom;
     function playChapter(t,step,rows) {
       const bar=Math.floor(tick/6)%rows.length, beat=tick%6;
       const turn=Math.floor(tick/(6*rows.length))%4;
       const row=rows[bar], [low,lo,mid,hi]=row[0];
       const fast=mode==='resonance', fight=fast||mode==='keeper';
-      const march=fight||mode==='ramparts'||mode==='bridge';
-      const hushed=mode==='hub'||mode==='woods'||mode==='gaol';
+      const march=fight;
+      const hushed=mode==='memory';
       const side=bar%2?-.55:.55;
       if(!beat){
         tone(t,hz(low),bass,.079,.084,step*5.12,1.45);
@@ -219,11 +336,11 @@ const Score = (() => {
           tone(t+.015*i,f*.998,hushed?reed:strings,.034,.25,step*4.55,1.57,pan);
           tone(t+.022*i,f*1.003,hushed?null:reed,.017,.38,step*4.2,1.7,-pan);
         }
-        if(mode==='intro'||mode==='cloister'||fight){
+        if(mode==='intro'||fight){
           if(bar%2===0)bell(t,low+(fight?12:24),fight?.067:.056,-.34);
         }
-        if(mode==='woods'||mode==='gaol'||mode==='ramparts'||mode==='intro'){
-          rustle(t,mode==='woods'?.47:.29,.063,step*8,side);
+        if(mode==='intro'){
+          rustle(t,.29,.063,step*8,side);
         }
       }
       const note=row[beat+1];
@@ -235,7 +352,7 @@ const Score = (() => {
         tone(t,f,hushed?null:reed,hushed?.043:.064,.067,sustain,.86,.13);
         tone(t+.015,f*1.002,hushed?reed:strings,.024,.084,sustain,.77,-.34);
         if(fight)tone(t,f/2,strings,.038,.022,sustain,.35,.32);
-        if(mode==='memory'||mode==='cloister'&&count>=3)bell(t+.028,note+12,.023,side);
+        if(mode==='memory')bell(t+.028,note+12,.023,side);
         if(turn%2&&count>2&&!fight)tone(t+step*1.5,f*2,pluck,.028,.015,0,1.7,-side);
       }
       const arp=turn%2?[hi,mid,lo,hi,lo+12,mid]:[lo,mid,hi,lo+12,hi,mid];
@@ -244,21 +361,29 @@ const Score = (() => {
         tone(t,hz(low+(beat%3===2?12:0)),strings,fight?.063:.044,.022,step*.29,.32,-.24);
         if(fight||beat%3)tone(t+.013,hz(arp[beat]),pluck,.048,.013,.025,.96,beat%2?.39:-.46);
         if(fast)tone(t+.5*step,hz(arp[(beat+1)%6]),pluck,.039,.009,0,.55,.41);
-      }else if(mode==='hub'||mode==='memory'||mode==='woods'){
-        if(beat%3!==1)tone(t+.014,hz(arp[beat]),pluck,.053,.013,.03,1.62,beat%2?.29:-.49);
-        if(mode==='hub'&&noise()>.1)rustle(t+step*.36,1.2+.6*noise(),.082,.082+.04*noise(),.46*noise());
-      }else if(mode==='gaol'&&noise()>.52){
-        const f=hz(arp[beat]+12);
-        tone(t+.08,f*.69,null,.052,.006,0,.39,side,f);
-        tone(t+.3,f,null,.014,.018,0,.64,-side);
-      }else if(mode==='cloister'&&beat===3){
-        tone(t,hz(hi+12),reed,.027,.25,.41,1.34,-side);
+      }else if(mode==='memory'&&beat%3!==1){
+        tone(t+.014,hz(arp[beat]),pluck,.053,.013,.03,1.62,beat%2?.29:-.49);
       }
+    }
+    // Veyr • a descending royal fanfare, then a faster broken answer.
+    function crown(t,step){
+      const rage=mode==='enraged',beat=tick%8,bar=Math.floor(tick/8)%8;
+      const root=[36,32,33,28,29,26,31,31][bar];
+      const third=[3,4,3,3,4,3,4,4][bar];
+      const notes=[root+24,root+19,root+12+third,root+12];
+      if(!beat){
+        for(const [j,n] of notes.entries())tone(t+.025*j,hz(n),choir,.037,.17,step*6,.86,.35-j*.21);
+      }
+      if(beat%2===0||rage){
+        const n=notes[(beat>>1)^(rage&&beat%2?1:0)];
+        tone(t,hz(n),horn,.09,.034,step*(rage?.46:1.34),.31,-.26);
+      }
+      tone(t,hz(root+(beat%4===3?7:0)),strings,.091,.013,step*.42,.18,.28);
+      if(beat%4===0||rage&&beat%2===0)drum(t,.16,beat?68:46);
+      if(rage||beat%2)tone(t+step*.49,hz(notes[(beat+bar)%4]+12),gut,.041,.007,.055,.31,.38)
     }
     function play(t,step) {
       const ending = mode==='victory'||mode==='death';
-      const fight = mode==='boss'||mode==='enraged';
-      const fast = mode==='enraged';
       const quiet = mode==='home'||mode==='pause'||ending;
       const rows = mode==='victory'?dawn:mode==='death'?ashes:verse;
       const bar = Math.floor(tick/6)%rows.length, beat = tick%6;
@@ -271,8 +396,8 @@ const Score = (() => {
           tone(t+i*.013,hz(n)*.998,strings,.030,.21,4.8*step,1.6,pan);
           tone(t+i*.009,hz(n)*1.003,reed,.020,.31,4.5*step,1.7,-pan);
         }
-        if (bar%4===0||ending||fight&&bar%2===0) bell(t,low+24,.058,-.26);
-        if (fight || mode==='explore'&&bar%2===0) drum(t,.12,53);
+        if (bar%4===0||ending) bell(t,low+24,.058,-.26);
+        if (mode==='explore'&&bar%2===0) drum(t,.12,53);
       }
       for(const [at,n,dur] of melody) if (at===beat) {
         const length=dur*step;
@@ -281,18 +406,12 @@ const Score = (() => {
         tone(t,f,reed,vol,.044,Math.max(.025,length-.078),.69,.09);
         tone(t+.022,f*1.002,strings,.021,.064,Math.max(.025,length-.12),.63,-.23);
         if ((quiet||echo)&&dur>2.4) bell(t+.018,n+12,.022,.48);
-        if (fight) tone(t,f/2,strings,.042,.03,length*.8,.45,.23);
       }
       if (!quiet) {
         const arp = echo?[a,c,b,a+12,c,b]:[a,b,c,b,a+12,b];
         const note = arp[beat];
-        if (fight||beat!==0&&beat!==4) {
+        if (beat!==0&&beat!==4) {
           tone(t+.009,hz(note),pluck,beat%3?.043:.054,.012,.024,1.04,beat%2?.42:-.48);
-        }
-        if (fight) {
-          tone(t,hz(low+(beat%3===2?12:0)),strings,.068,.018,step*.34,.38,-.17);
-          if (beat===3 || beat===5&&bar%2 || fast&&beat===2) drum(t,.093,beat===3?69:81);
-          if (fast) tone(t+step*.5,hz(arp[(beat+1)%6]),pluck,.048,.009,.015,.61,.47);
         }
       } else if (beat===3&&!ending) {
         tone(t,hz(b),pluck,.047,.015,0,1.9,-.35);
@@ -300,12 +419,12 @@ const Score = (() => {
     }
     function update(scene, volume, options={}) {
       if (stopped) return;
-      if(!Number.isFinite(steps[scene]))scene='home';
+      if(!Object.hasOwn(areas,scene)&&!Number.isFinite(steps[scene]))scene='home';
       const now = ctx.currentTime;
-      const ambient=chapter[scene]?(options.ambient??volume):0;
+      const ambient=(chapter[scene]||areas[scene])?(options.ambient??volume):0;
       if(ambient!==airLevel){airBus.gain.setTargetAtTime(ambient,now,.14);airLevel=ambient}
       const desired=Math.min(3,Math.max(0,options.heat||0));
-      if((volume||ambient)&&mode!==scene){heat=pending=0;lastThreat=-10;pulse.gain.setTargetAtTime(0,now,.28)}
+      if((volume||ambient)&&mode!==scene){heat=pending=0;lastThreat=-10;lastRoom=null}
       if(desired>=pending){pending=desired;lastThreat=now}
       else if(now-lastThreat>=4){pending=desired;lastThreat=now}
       const target = volume*(now<duckUntil?.42:1)*(scene==='pause'?.26:scene==='death'?.71:1);
@@ -318,22 +437,24 @@ const Score = (() => {
         if (section) section.gain.setTargetAtTime(0,now,.4);
         section=gain(mix,0);
         section.gain.setTargetAtTime(1,now,.36);
-        if (mode!==scene) tick=0;
-        else tick=Math.ceil(tick/6)*6;
+        if(mode!==scene)tick=0;
+        else {
+          const beats=areas[scene]?.line[0].length||(['boss','enraged'].includes(scene)?8:6);
+          tick=Math.ceil(tick/beats)*beats;
+        }
         mode=scene;
         next=now+.018;
       }
       while(next<now+.16) {
-        const explore=['ramparts','bridge','cloister','woods','gaol'].includes(scene);
-        if(explore)layers(next,chapter[scene]);
-        const step=explore&&heat?[0,.343,.282,.248][Math.min(3,heat)]:
-          steps[scene]*(explore&&options.trial?.94:1);
-        if(!tick&&['keeper','resonance','boss','enraged'].includes(scene)){
-          if(scene==='keeper'||scene==='resonance')bell(next,scene==='keeper'?38:45,.10,0);
-          else drum(next,.18,scene==='boss'?46:64)
+        if(areas[scene]){
+          const interval=playArea(next,options);
+          tick++;next+=interval;continue
         }
+        const step=steps[scene];
+        if(!tick&&['keeper','resonance'].includes(scene))bell(next,scene==='keeper'?38:45,.10,0);
         if(ambient&&tick%6===0)rustle(next,.38,.03,step*6,.16);
-        if(chapter[scene])playChapter(next,step,chapter[scene]);
+        if(scene==='boss'||scene==='enraged')crown(next,step);
+        else if(chapter[scene])playChapter(next,step,chapter[scene]);
         else play(next,step);
         tick++;
         next+=step;
