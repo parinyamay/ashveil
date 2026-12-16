@@ -2,11 +2,11 @@
 const Sprites=(()=>{
  const sheets={};
  const weapons=['sword','spear','hammer','twins'];
- const motions='idle run jump fall attack heavy parry riposte plunge land'.split(' ');
+ const motions='idle run jump fall attack attack2 attack3 attack4 heavy parry riposte plunge land'.split(' ');
  function add(kind,file,rows,count,width,height,x,y){
   sheets[kind]={file,rows,count,width,height,x,y};
  }
- add('hero','kael.png',[...weapons.flatMap(w=>motions.map(a=>w+'-'+a)),'roll','hurt','heal','dead'],20,142,92,57,69);
+ add('hero','kael.png',[...weapons.flatMap(w=>motions.map(a=>w+'-'+a)),'roll','hurt','heal','dead'],26,129,88,45,69);
  for(const [kind,file] of Object.entries({elara:'elara.png',mordren:'mordren.png',nyra:'nyra.png'}))
   add(kind,file,['idle','greet'],32,88,68,39,62);
  const foes={
@@ -22,7 +22,21 @@ const Sprites=(()=>{
   if(boss)rows.push(...rows.map(s=>'II-'+s));
   add(kind,file,rows,boss?16:12,112,89,51,68);
  }
+ // Frame 20 of 25 intervals matches the next clip's first pose. Reserve
+ // the last five intervals for lowering the weapon if the chain stops.
+ const link=.8;
+ function lightPose(u){
+  if(u.kind!=='hero')return u;
+  if(u.action==='idle'&&u.grounded&&(u.combo||u.release)&&u.elapsed<=.30){
+   const release=u.release?Math.max(0,(u.elapsed-.16)/.14):0;
+   return {...u,action:'attack',combo:u.combo||u.release,progress:link+(1-link)*release};
+  }
+  if(u.action==='attack' && u.combo<4 && u.progress>.5)
+   return {...u,progress:.5+(u.progress-.5)*(link-.5)*2};
+  return u;
+ }
  function frame(u,time){
+  u=lightPose(u);
   const s=sheets[u.kind],a=u.action||'idle',hero=u.kind==='hero';
   let name=a,q=u.progress||0;
   if(a==='greet'){
@@ -33,6 +47,7 @@ const Sprites=(()=>{
    const period=s.rows.includes('greet')?3.2:a==='run'?(u.kind==='hound'?.36:.48):1.6;
    q=(time/period)%1;
   }
+  if(hero&&a==='attack'&&u.combo>1)name='attack'+u.combo;
   if(hero&&motions.includes(name))name=u.weapon+'-'+name;
   if(!hero&&(a==='attack'||a==='windup'))name=u.move+'-'+a;
   if(u.enraged&&(u.kind==='boss'||u.kind==='keeper'))name='II-'+name;
@@ -74,6 +89,6 @@ const Sprites=(()=>{
   }
   return true;
  }
- return {sheets,frame,draw,loaded};
+ return {sheets,frame,draw,loaded,link,lightPose};
 })();
 if(typeof module!=='undefined')module.exports=Sprites;

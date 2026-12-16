@@ -50,11 +50,13 @@ const shield=[
  '...XGcaaGdabGX...','....XGcaGdbGX....','.....XGcGdGX.....','......XGGGX......',
  '.......XGX.......','........X........'
 ];
-function legs(b,p,q,run,lean,bend,air=0){
+function legs(b,p,q,run,lean,bend,air=0,stride=0){
  const {line,box,dot}=b;
  for(const side of [1,-1]){
   const step=run?sin(q*tau)*side:0,lift=run?Math.max(0,cos(q*tau)*side)*5:0;
-  const fx=R(side*(4+A(lean)*.5)+step*6-air*4),fy=R(-lift-air*(side<0?6:1));
+  // Plant the leading foot before contact, then let the back foot catch up.
+  const fx=R(side*(4+(stride?2*stride:A(lean)*.5))+step*6-air*4);
+  const fy=R(-lift-air*(side<0?6:1)-(side===1?3:1)*sin(stride*Math.PI));
   const kx=R((fx+lean)/2+2+bend*.55+air*4),ky=R(-8+fy*.56+bend*.45);
   const col=side===1?p.b:p.c;
   line(lean+side*2,-14+bend,kx,ky,ink,6);line(kx,ky,fx,fy-3,ink,5);
@@ -65,11 +67,11 @@ function legs(b,p,q,run,lean,bend,air=0){
   box(fx+2,fy-2,3,1,p.d);dot(fx-1,fy-4,p.d);
  }
 }
-function cape(b,p,x,y,t,run,large=false){
+function cape(b,p,x,y,t,run,large=false,lift=0){
  const n=large?32:27;
  for(let i=n;i>=0;i--){
   const f=i/n,wave=sin(t*2-i*.29)*1.8+sin(t-i*.33)*1.8;
-  const top=y+f*(run?-1:large?12:8)+wave*f;
+  const top=y+f*(run?-1:large?12:8)+wave*f-lift*Math.min(1,f*2);
   const deep=(large?26:21)*(1-f**1.65)*(run?.65:1);
   const h=Math.max(1,R(deep+f*(sin(i*1.4)*3+cos(i*2.27)*2)));
   b.box(x-i,top-1,1,h+2,ink);b.box(x-i,top,1,h,p.r);
@@ -154,11 +156,19 @@ function enemyPose(k,a,m,q){
  return {angle,hx,hy,lean:(hit*5-ready*2)*(1-recover),crouch:ready*2*(1-recover)};
 }
 function armor(b,k,a,m,q,t,rage){
+ const combo=k==='hero'&&a.startsWith('attack')?Number(a.slice(6))||1:0;
+ if(combo){
+  a='attack';
+  // A quarter wave of cloth motion per swing. The loose end trails the torso.
+  const phase=combo<4?Math.min(1,q/.8):q;
+  t=(combo-1+phase)*tau/4;
+  if(combo<4&&q>.8)t=mix(t,combo===1?0:tau,ease((q-.8)/.2));
+ }
  const p=metal(k,rage),hero=k==='hero',king=k==='boss',bell=k==='keeper',big=bell||k==='brute'||k==='warden';
  const run=a==='run',air=a==='jump'||a==='fall',dead=a==='dead',roll=a==='roll';
- const v=hero?Motion.sample({action:a,weapon:m,progress:q,duration:a==='parry'?.52:.4,elapsed:q*.4,y:a==='plunge'?50*(1-q):0},t/15,0):enemyPose(k,a,m,q);
+ const v=hero?Motion.sample({action:a,combo,weapon:m,progress:q,duration:a==='parry'?.52:.4,elapsed:q*.4,y:a==='plunge'?50*(1-q):0},t/15,0):enemyPose(k,a,m,q);
  let {angle,hx,hy}=v;
- let x=R(v.lean+(run?2:0)),y=R(v.crouch+(run?A(sin(t))*1.8:sin(t)*.85));
+ let x=R(v.lean+(run?2:0)),y=R(v.crouch+(run?A(sin(t))*1.8:combo?0:sin(t)*.85));
  if(air){x=2;y=-2;angle+=a==='jump'?-.47:.12}
  if(a==='hurt'){x-=R(5*sin(q*Math.PI));y+=2}
  if(a==='stagger'){x=5;y=6;hx=4;hy=-14;angle=big?-.14:.17}
@@ -166,7 +176,7 @@ function armor(b,k,a,m,q,t,rage){
  if(dead){x=R(3*q);y=R(8*ease(q));angle=-1.75*q;hy=-18;hx=3}
  if(roll){y=5;x=1}
  if(hero||king){
-  cape(b,p,x-3,y-28,t,run||air||roll,king);
+  cape(b,p,x-3,y-28,t,run||air||roll,king,combo?Math.max(0,y-1):0);
   for(let i=0;i<5;i++){
    const xx=x-10-i*5,yy=y-14+sin(t+i*2)*2;
    b.poly(i%2?p.s:p.r,xx,yy-9,xx+7,yy-11,xx-6,yy+(run||air?-4:2)+i%3);
@@ -174,7 +184,8 @@ function armor(b,k,a,m,q,t,rage){
  }
  const twins=hero&&m==='twins'&&!['heal','roll','dead','hurt'].includes(a);
  if(twins){arm(b,p,x+4,y-22,x+v.ox,y+v.oy);weapon(b,p,m,x+v.ox,y+v.oy,v.off,20)}
- legs(b,p,q,run,x,y,air||roll?1:0);
+ const stride=combo?ease(q/.31)*(1-ease((q-.53)/.27)):0;
+ legs(b,p,q,run,x,y,air||roll?1:0,stride);
  if(bell||king||big){
   for(let i=-10;i<=9;i+=3){
    const hem=R(-4+sin(t+i*.5)*1.4+sin(i*1.6)*2);

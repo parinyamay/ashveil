@@ -13,6 +13,21 @@ sheets = json.loads(subprocess.check_output(
     ['node', '-p', "JSON.stringify(require('./sprites.js').sheets)"], cwd=dist))
 gallery = Path(__file__).with_name('gallery.html').read_text(encoding='utf-8')
 gallery = gallery.replace('@SHEETS@', json.dumps(sheets))
+# Replay four taps through the simulation so preview timings match each weapon.
+combos = subprocess.check_output(['node', '-e', """
+const C=require('./core.js'),Sprites=require('./sprites.js'),clips={};
+for(const weapon of Object.keys(C.weapons)){
+ const s=C.newRun(1,weapon),p=s.player,frames=clips[weapon]=[];
+ s.enemies=[];
+ do{
+  C.step(s,1/60,{attack:!frames.length || (p.elapsed===1/60 && p.combo<4)});
+  const {row,index}=Sprites.frame(p,s.time);
+  frames.push([row,index]);
+ }while(p.action==='attack');
+}
+console.log(JSON.stringify(clips));
+"""], cwd=dist, text=True)
+gallery = gallery.replace('@COMBOS@', combos.strip())
 gallery = gallery.replace('@ROWS@', str(sum(len(s['rows']) for s in sheets.values())))
 gallery = gallery.replace('@FRAMES@', f"{sum(len(s['rows']) * s['count'] for s in sheets.values()):,}")
 data = {}
@@ -31,6 +46,8 @@ PNG sheets use RGBA. Each row is one clip. Frames advance from left to right.
 Source rectangle = [frame * width, row * height, width, height].
 Place each tile at [-x, -y] relative to the actor's foot pivot. Mirror to face left.
 II- identifies the second boss phase. Windup and attack are separate tracks.
+Kael attack, attack2, attack3 and attack4 form a light combo. For the first
+three, frame 20 (zero-based) joins the next row. Frames 21-25 return to idle.
 Idle, run and greet loop. Combat clips follow normalized gameplay time.
 Use sprites.js for the runtime row lookup and timing. The viewer loops all rows
 for inspection. Single attacks in the viewer use a slower preview speed.

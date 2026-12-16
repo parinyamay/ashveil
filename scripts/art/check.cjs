@@ -2,12 +2,13 @@
 const {PNG}=require('pngjs');
 const fs=require('node:fs'),path=require('node:path');
 const {createHash}=require('node:crypto');
-const {sheets}=require('../../ashveil/dist/sprites.js');
+const {sheets,link}=require('../../ashveil/dist/sprites.js');
 let rows=0,frames=0;
 const errors=[];
 for(const [kind,s] of Object.entries(sheets)){
  const png=PNG.sync.read(fs.readFileSync(path.join(__dirname,'../../ashveil/dist',s.file)));
  const hashes=new Map();
+ let carry=null;
  for(const [j,name] of s.rows.entries()){
   rows++;
   const rgba=png.data.subarray(j*s.height*png.width*4,(j+1)*s.height*png.width*4);
@@ -28,7 +29,12 @@ for(const [kind,s] of Object.entries(sheets)){
     }
    }
    if(touched||opaque<70)errors.push([kind,name,i,'touches boundary or empty'].join(' '));
-   unique.add(pixels.digest('hex'));
+   const signature=pixels.digest('hex');
+   unique.add(signature);
+   if(kind==='hero'&&name.includes('-attack')){
+    if(i===0&&carry!==null&&carry!==signature)errors.push(name+' starts in a different pose');
+    if(i===link*(s.count-1))carry=name.endsWith('4')?null:signature;
+   }
   }
   if(unique.size<4)errors.push(kind+' '+name+' has fewer than four distinct poses');
  }

@@ -53,20 +53,27 @@ footer{border-top:1px solid var(--edge);padding-top:12px;flex-wrap:wrap;color:#d
 <footer><span>16 ตัวละคร　·　@ROWS@ ชุดแอนิเมชัน　·　@FRAMES@ เฟรม</span><a href="https://parinyamay.github.io/ashveil/">เล่น ASHVEIL ↗</a></footer>
 </main>
 <script>
-const sheets=@SHEETS@;
+const sheets=@SHEETS@,combos=@COMBOS@;
 const sources=@SOURCES@;
 const names={hero:'Kael',elara:'Elara',mordren:'Mordren',nyra:'Sister Nyra',guard:'Guard',hound:'Hound',brute:'Brute',archer:'Hollow Archer',knight:'Shield Knight',mage:'Mage',cultist:'Rotting Cultist',warden:'Grave Warden',wraith:'Wraith',acolyte:'Bell Acolyte',keeper:'The Bell Keeper',boss:'Veyr, the Crownless'};
-const labels={idle:'ยืนพัก',run:'วิ่ง',jump:'กระโดด',fall:'ตกลง',attack:'โจมตี',heavy:'โจมตีหนัก',parry:'ปัดป้อง',riposte:'สวนกลับ',plunge:'ทุบกลางอากาศ',land:'ลงพื้น',roll:'กลิ้งหลบ',hurt:'ถูกโจมตี',heal:'ดื่มยา',dead:'ล้มลง',stagger:'เสียหลัก',greet:'ทักทาย',sword:'ดาบใหญ่',spear:'หอก',hammer:'ค้อนศึก',twins:'ดาบคู่',windup:'ง้าง',slash:'ฟัน',lunge:'พุ่ง',slam:'ทุบพื้น',arrow:'ยิงธนู',cast:'ร่ายเวท',poison:'พิษ',mend:'รักษา',leap:'กระโจน',combo:'ฟันคู่',follow:'ฟันย้อน',eruption:'เสาเพลิง',swing:'เหวี่ยงระฆัง',delayed:'หน่วงจังหวะ',charge:'พุ่งกระแทก',wave:'คลื่นเสียง',double:'ทุบคู่',repeat:'ทุบซ้ำ',debris:'หินถล่ม',resonance:'เสียงสะท้อน',II:'เฟส 2'};
+const labels={idle:'ยืนพัก',run:'วิ่ง',jump:'กระโดด',fall:'ตกลง',attack:'โจมตี',attack2:'โจมตีเบา 2',attack3:'โจมตีเบา 3',attack4:'โจมตีเบา 4',heavy:'โจมตีหนัก',parry:'ปัดป้อง',riposte:'สวนกลับ',plunge:'ทุบกลางอากาศ',land:'ลงพื้น',roll:'กลิ้งหลบ',hurt:'ถูกโจมตี',heal:'ดื่มยา',dead:'ล้มลง',stagger:'เสียหลัก',greet:'ทักทาย',sword:'ดาบใหญ่',spear:'หอก',hammer:'ค้อนศึก',twins:'ดาบคู่',windup:'ง้าง',slash:'ฟัน',lunge:'พุ่ง',slam:'ทุบพื้น',arrow:'ยิงธนู',cast:'ร่ายเวท',poison:'พิษ',mend:'รักษา',leap:'กระโจน',combo:'ฟันคู่',follow:'ฟันย้อน',eruption:'เสาเพลิง',swing:'เหวี่ยงระฆัง',delayed:'หน่วงจังหวะ',charge:'พุ่งกระแทก',wave:'คลื่นเสียง',double:'ทุบคู่',repeat:'ทุบซ้ำ',debris:'หินถล่ม',resonance:'เสียงสะท้อน',II:'เฟส 2'};
 const $=id=>document.getElementById(id),stage=$('stage').getContext('2d'),images={},thumbs={};
 let kind='hero',row=0,position=0,playing=true,prevTime=performance.now();
+const clip=()=>kind==='hero'?combos[row]:null;
+const lengthNow=()=>clip()?.length||sheets[kind].count;
+function selectRow(value){
+ row=Object.hasOwn(combos,value)?value:Number(value);
+ position=0;$('timeline').max=lengthNow()-1;
+}
 function choose(id){
  kind=id;row=0;position=0;
  const s=sheets[id],num=Object.keys(names).indexOf(id);
  $('name').textContent=names[id];
  $('category').textContent=String(num+1).padStart(2,'0')+' / '+(num===0?'Kael':num<4?'The Last Ember':num<9?'The Fallen':num<14?'The Cursed':'Lords of the Eclipse');
- $('motion').replaceChildren(...s.rows.map((name,i)=>new Option(name.split('-').map(k=>labels[k]||k).join(' · '),i)));
+ const sets=id==='hero'?Object.keys(combos).map(w=>new Option(labels[w]+' · คอมโบ 1 → 2 → 3 → 4',w)):[];
+ $('motion').replaceChildren(...sets,...s.rows.map((name,i)=>new Option(name.split('-').map(k=>id==='hero'&&k==='attack'?'โจมตีเบา 1':labels[k]||k).join(' · '),i)));
  $('sheet').href=images[id].src;$('sheet').download=s.file;
- $('timeline').max=s.count-1;
+ selectRow($('motion').value);
  for(const k in thumbs)thumbs[k].canvas.parentElement.setAttribute('aria-pressed',k===id);
 }
 for(const [id,label] of Object.entries(names)){
@@ -81,16 +88,16 @@ function paint(ctx,id,r,i,x,y){
  if(img.naturalWidth)ctx.drawImage(img,s.width*i,s.height*r,s.width,s.height,x-s.x,y-s.y,s.width,s.height);
 }
 function toggle(v){playing=v;$('play').textContent=v?'หยุด':'เล่น'}
-function scrub(v){toggle(false);const n=sheets[kind].count;position=(v+n)%n}
-$('motion').onchange=e=>{row=Number(e.target.value);position=0;toggle(true)};
+function scrub(v){toggle(false);const n=lengthNow();position=(v+n)%n}
+$('motion').onchange=e=>{selectRow(e.target.value);toggle(true)};
 $('play').onclick=()=>toggle(!playing);
 $('prev').onclick=()=>scrub(Math.floor(position)-1);
 $('next').onclick=()=>scrub(Math.floor(position)+1);
 $('timeline').oninput=e=>scrub(+e.target.value);
 function frame(now){
- const s=sheets[kind],dt=Math.min(100,now-prevTime);prevTime=now;
- const track=s.rows[row],period=track==='greet'?2400:s.rows.includes('greet')?3200:track.endsWith('idle')?1600:track.endsWith('run')?480:1050;
- if(playing)position=(position+dt*Number($('speed').value)*s.count/period)%s.count;
+ const s=sheets[kind],dt=Math.max(0,Math.min(100,now-prevTime));prevTime=now;
+ const seq=clip(),n=lengthNow(),track=seq?row+' combo':s.rows[row],period=seq?n*1000/60:track==='greet'?2400:s.rows.includes('greet')?3200:track.endsWith('idle')?1600:track.endsWith('run')?480:1050;
+ if(playing)position=(position+dt*Number($('speed').value)*n/period)%n;
  const f=Math.floor(position);
  for(const [k,ctx] of Object.entries(thumbs)){
   ctx.clearRect(0,0,90,66);paint(ctx,k,0,Math.floor(now/(sheets[k].rows.includes('greet')?3200:1600)*sheets[k].count)%sheets[k].count,43,56);
@@ -100,8 +107,9 @@ function frame(now){
  for(let i=0;i<190;i+=12){stage.fillStyle='#9d6952';stage.fillRect(i,80,11,1);stage.fillStyle='#4b2830';stage.fillRect(i,81,11,3)}
  for(let j=0;j<38;j++){stage.fillStyle=j%3?'#ab5b37':'#ffa761';stage.fillRect((j*23+Math.floor(now/280+j))%190,79-(j*19+Math.floor(now/(100+j*5)))%79,1,1)}
  stage.fillStyle='#0f0b13';stage.fillRect(73,79,33,1);
- paint(stage,kind,row,f,88,80);$('timeline').value=f;
- $('meta').textContent=track+'　 /　 '+(f+1)+' of '+s.count+'　 /　 '+s.width+' × '+s.height+' px';
+ const [r,i]=seq?seq[f]:[row,f];
+ paint(stage,kind,r,i,88,80);$('timeline').value=f;
+ $('meta').textContent=track+'　 /　 '+(f+1)+' of '+n+'　 /　 '+s.width+' × '+s.height+' px';
  requestAnimationFrame(frame)
 }
 choose('hero');requestAnimationFrame(frame)

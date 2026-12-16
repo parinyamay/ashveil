@@ -103,7 +103,11 @@ const Combat = (() => {
     return {...unit(kind, x, y), move:'slash', range:foes[kind].range, enraged:false,
       cycle:0, alerted:false, drop:false};
   }
-  function start(u, action, duration = 0) {
+  function start(u, action, duration = 0, combo = 0) {
+    if (u.kind==='hero') {
+      u.combo=combo;
+      u.release=0;
+    }
     u.elapsed = u.progress = 0;
     u.action = action;
     u.duration = duration;
@@ -218,7 +222,7 @@ const Combat = (() => {
     const area=p.weapon==='hammer' && p.action==='heavy';
     const reachY=plunge ? 27 : p.weapon==='sword' ? 34 : p.weapon==='spear' ? 15 : 25;
     const back=plunge ? stats.range : p.weapon==='sword' ? 15 : p.weapon==='spear' ? 3 : 9;
-    const damage=stats.secondPoint ? (second ? 18 : 17) : stats.damage;
+    const damage=stats.secondPoint ? (second ? 18 : 17) : stats.damage*(p.combo===4 ? 1.15 : 1);
     if (plunge) emit(s,'impact',p,stats.range);
     else emit(s, 'swing', p, p.action);
     if (area) emit(s,'impact',{x:p.x+p.dir*22,y:p.y},32);
@@ -261,14 +265,15 @@ const Combat = (() => {
     }
     const stats = attackStats(p,kind);
     const cost = kind === 'roll' ? (has(s,'feather') ? 12 : 24) : kind==='parry' ? 14 : stats.cost;
-    if (p.stamina < cost) { emit(s,'empty',p,kind); return; }
+    if (p.stamina < cost) { p.combo=0; emit(s,'empty',p,kind); return; }
     p.stamina -= cost;
     p.regenDelay = kind === 'heavy' ? .65 : kind === 'plunge' ? .55 : .44;
     if (kind === 'roll') {
       start(p,'roll',.46);
       p.invuln = Math.max(.32,p.invuln);
       emit(s,'roll',p);
-    } else if (kind==='parry') start(p,kind,.52);
+    } else if (kind==='attack') start(p,kind,stats.duration,p.combo+1);
+    else if (kind==='parry') start(p,kind,.52);
     else start(p,kind,kind === 'plunge' ? .4 : stats.duration);
   }
   function hero(s, dt, input) {
@@ -278,19 +283,34 @@ const Combat = (() => {
     else p.coyote = Math.max(0,p.coyote-dt);
     p.regenDelay = Math.max(0,p.regenDelay-dt);
     if (!p.regenDelay) p.stamina = Math.min(p.maxStamina,p.stamina+35*dt*(s.regenMult??1));
-    if (p.progress === 1 && p.action !== 'plunge') start(p,'idle');
+    // The next light starts at the previous follow-through. If the player
+    // waits, release the guard without locking out movement or defence.
+    if (p.progress === 1 && p.action !== 'plunge') {
+      const link=p.action==='attack' && p.combo<4 && p.grounded;
+      start(p,'idle',0,link?p.combo:0);
+    }
+    if (free(p) && p.combo && p.elapsed>=.16) {
+      p.release=p.combo;
+      p.combo=0;
+    }
     if (input.switchWeapon) p.switchPending=true;
     if (p.buffer && (p.buffer.left -= dt) < 0) p.buffer = null;
     const kind = ['roll','parry','heal','heavy','attack'].find(k=>input[k]);
-    if (kind) p.buffer = {kind,left:.14};
+    if (kind) {
+      // One deliberate tap queues one follow-up, even for the slow hammer.
+      const chain=kind==='attack' && p.action==='attack' && p.combo<4;
+      p.buffer={kind,left:chain ? p.duration-p.elapsed+.04 : .14};
+    }
     if (free(p)) {
       if (p.switchPending) {
         p.switchPending=false;
+        p.combo=p.release=0;
         p.weapon=weaponIds[(weaponIds.indexOf(p.weapon)+1)%weaponIds.length];
         emit(s,'weapon',p,p.weapon);
       }
       if (dir) p.dir = dir;
       if (input.jump && p.coyote>0) {
+        p.combo=p.release=0;
         p.vy = 300;
         p.grounded = false;
         p.coyote = 0;
