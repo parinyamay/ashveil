@@ -20,7 +20,7 @@ const World = (() => {
     const out={...defaults,story:profile(key==='ashveil.v4'?obj.story:null)};
     if(['th','en'].includes(obj.lang))out.lang=obj.lang;
     if(['sword','spear','hammer','twins'].includes(obj.weapon))out.weapon=obj.weapon;
-    for(const k of ['sound','shake'])if(typeof obj[k]==='boolean')out[k]=obj[k];
+    for(const k of ['sound','shake','fan'])if(typeof obj[k]==='boolean')out[k]=obj[k];
     if(Number.isFinite(obj.music))out.music=int(obj.music,100);
     for(const k of ['best','wins'])out[k]=int(obj[k]);
     return out;

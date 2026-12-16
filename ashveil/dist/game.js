@@ -152,7 +152,7 @@ function menu(el,items,idx=0){
  bind(el,items,idx)
 }
 function change(next){
- scene=next;document.body.dataset.scene=scene;document.documentElement.lang=prefs.lang;
+ stickMove=0;scene=next;document.body.dataset.scene=scene;document.documentElement.lang=prefs.lang;
  $('field').hidden=!state;document.body.classList.toggle('playing',!!state);
  $('overlay').hidden=['home','play'].includes(scene);options=[];held={};press={};
  document.querySelectorAll('#touch button').forEach(b=>b.classList.remove('down'));
@@ -179,7 +179,7 @@ document.addEventListener('fullscreenchange',()=>{if(scene==='home')util()});
 function toast(msg){$('toast').textContent=msg;feedback=2}
 function home(idx=0){
  Race.reset();state=null;change('home');
- $('chapter').textContent=L('The Shattered Kingdom','อาณาจักรที่แตกสลาย')+'  ·  v4.2';
+ $('chapter').textContent=L('The Shattered Kingdom','อาณาจักรที่แตกสลาย')+'  ·  v4.2.1';
  menu($('mainmenu'),[[L('Story Mode','โหมดเนื้อเรื่อง'),()=>prefs.story.seen?Story.startStory():Story.opening(),'story'],[Race.label(),Race.lobby,'new_run'],[L('Armory','คลังอาวุธ'),armory,'armory'],[L('How to Play','วิธีเล่น'),()=>info('help'),'help'],[L('Settings','ตั้งค่า'),()=>info('settings'),'settings']],idx);
  $('hint').innerHTML=pair('↑ ↓',L('Navigate','เลื่อนเมนู'))+pair('Enter',L('Select','เลือก'));util()
 }
@@ -193,6 +193,7 @@ function info(which,idx=0){
  if(which==='help'){
  heading(L('How to Play','วิธีเล่น'),true);
  const guide=[
+  [L('Touch controls','ปุ่มสัมผัส'),L('Drag the left stick sideways. Tap the large sword for light attacks and the upper sword for heavy attacks. Switch Ring or Fan in Settings.','ลากจอยซ้ายเพื่อเดิน แตะดาบใหญ่กลางกลุ่มเพื่อโจมตีเบา ดาบด้านบนเพื่อโจมตีหนัก เปลี่ยนวงแหวนหรือแบบพัดได้ในตั้งค่า')],
   ['Trial of Ash',L('Win Chapter I. Enter to start or retry, T for 1 second to restart, Tab for splits, 1–3 for blessings. Esc or focus loss makes the run practice.','จบบทที่ 1 เพื่อปลดล็อก Enter เริ่มหรือลองใหม่ T ค้าง 1 วินาทีเริ่มใหม่ Tab ดูเวลา 1–3 เลือกพร Esc หรือออกจากหน้าต่างจะเป็นรอบฝึก')],
   [L('Light combo','คอมโบโจมตีเบา'),L('Press J or tap light attack once per swing. Queue the next swing before the current one ends. The fourth deals 15% more damage.','กด J หรือแตะโจมตีเบาทีละครั้ง กดล่วงหน้าได้หนึ่งจังหวะ ท่าที่ 4 แรงขึ้น 15%')],
   [L('Heavy combo','คอมโบโจมตีหนัก'),L('Press K or tap heavy attack three times. Kael winds up before the last blow, which deals 25% more damage.','กด K หรือแตะโจมตีหนัก 3 ครั้ง เคลจะถ่ายน้ำหนักก่อนท่าสุดท้ายที่แรงขึ้น 25%')],
@@ -209,7 +210,8 @@ function info(which,idx=0){
  [L('Music volume','ระดับเสียงเพลง'),()=>{prefs.music=(prefs.music+25)%125;save();info(which,1)},'music',prefs.music+'%'],
  [L('Screen shake','การสั่นของจอ'),()=>{prefs.shake=!prefs.shake;save();info(which,2)},'shake',val(prefs.shake)],
  [L('Language','ภาษา'),()=>{prefs.lang=prefs.lang==='th'?'en':'th';save();info(which,3)},'language',L('English','ไทย')]);
- if(document.fullscreenEnabled)items.push([L('Full screen','เต็มจอ'),async()=>{await fullscreen();if(scene===which)info(which,4)},'full',val(document.fullscreenElement)]);
+ items.push([L('Touch controls','ปุ่มสัมผัส'),()=>{prefs.fan=!prefs.fan;save();info(which,4)},'layout',prefs.fan?L('Fan','แบบพัด'):L('Ring','วงแหวน')]);
+ if(document.fullscreenEnabled)items.push([L('Full screen','เต็มจอ'),async()=>{await fullscreen();if(scene===which)info(which,5)},'full',val(document.fullscreenElement)]);
  $('panel').innerHTML+=items.map(([label,fn,id,v])=>'<button data-cy="btn_'+id+'" class="row"><span>'+label+'</span><b>'+v+'</b></button>').join('')
  }
  $('panel').innerHTML+='<button data-cy="btn_back" class="back">'+L('Back','กลับ')+'</button>';items.push(['',back]);bind($('panel'),items,idx)
@@ -255,6 +257,39 @@ function stage(){
   const el=document.createElement('span');el.textContent=Story.label(o.kind);$('worldLabels').append(el);
  }
 }
+let stickMove=0;
+function touchControls(){
+ const pad=$('touch');
+ pad.className=prefs.fan?'fan':'';
+ const labels=keys();
+ const action=(k,i)=>'<button data-cy="btn_'+k+'" data-key="'+k+'" aria-label="'+labels[i][1]+'">'+icon(k)+'</button>';
+ pad.innerHTML='<button id="stick" data-cy="btn_stick" aria-label="'+labels[0][1]+'"><i>'+icon('mark')+'</i></button>'+
+  '<div class="actions">'+action('roll',4)+action('jump',1)+action('parry',9)+action('attack',2)+action('heavy',3)+action('heal',5)+action('interact',6)+'</div>';
+ const stick=$('stick'),knob=stick.firstChild;
+ let owner=null;
+ function drag(e){
+  if(e.pointerId!==owner)return;
+  const box=stick.getBoundingClientRect(),radius=box.width*.27;
+  const x=(e.clientX-box.left-box.width/2)/radius,y=(e.clientY-box.top-box.height/2)/radius;
+  const scale=radius/Math.max(1,Math.hypot(x,y));
+  knob.style.transform='translate('+x*scale+'px,'+y*scale+'px)';
+  stickMove=Math.abs(x)>.24?Math.sign(x):0;
+ }
+ stick.onpointerdown=e=>{
+  if(owner!==null)return;
+  e.preventDefault();owner=e.pointerId;stick.setPointerCapture(owner);stick.classList.add('down');drag(e)
+ };
+ stick.onpointermove=drag;
+ stick.onlostpointercapture=stick.onpointercancel=stick.onpointerup=e=>{
+  if(owner!==e.pointerId)return;
+  owner=null;stickMove=0;knob.style.transform='';stick.classList.remove('down')
+ };
+ for(const b of pad.querySelectorAll('[data-key]')){
+  const k=b.dataset.key;
+  b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);press[k]=true;b.classList.add('down')};
+  b.onlostpointercapture=b.onpointercancel=b.onpointerup=()=>b.classList.remove('down')
+ }
+}
 function resume(){
  document.activeElement?.blur();change('play');Art.resize();$('sigil').innerHTML=icon('mark');
  $('swap').onclick=()=>{press.switchWeapon=true;$('swap').blur()};
@@ -262,14 +297,7 @@ function resume(){
  $('pause').innerHTML=icon('pause');$('pause').ariaLabel=L('Pause','หยุดเกม');$('pause').onclick=pause;
  stage();
  $('notice').textContent='';noticeTime=0;
- const groups=[['left','right'],['heal','roll','jump','parry','attack','heavy','interact']];
- const labels=['left','right','jump','attack','heavy','roll','heal','interact'];
- $('touch').innerHTML=groups.map(g=>'<div>'+g.map(k=>'<button data-cy="btn_'+k+'" data-key="'+k+'" aria-label="'+(k==='left'?L('Left','ซ้าย'):k==='right'?L('Right','ขวา'):k==='parry'?L('Parry','ปัดป้อง'):keys()[labels.indexOf(k)-1][1])+'">'+icon(k)+'</button>').join('')+'</div>').join('');
- for(const b of $('touch').querySelectorAll('button')){
- const k=b.dataset.key;
- b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);held[k]=press[k]=true;b.classList.add('down')};
- b.onlostpointercapture=b.onpointercancel=b.onpointerup=()=>{held[k]=false;b.classList.remove('down')}
- }
+ touchControls();
  hud();Art.frame(state,0)
 }
 const touchScreen=()=>matchMedia('(pointer:coarse),(max-width:660px)').matches;
@@ -349,7 +377,7 @@ function arrival(){
 }
 function step(){
  const before=state.node,wasUnlocked=Trial.unlocked(prefs.story);
- const input={...press,move:Number(!!(held.right||press.right))-Number(!!(held.left||press.left))};press={};Combat.step(state,1/60,input);
+ const input={...press,move:stickMove||Number(!!(held.right||press.right))-Number(!!(held.left||press.left))};press={};Combat.step(state,1/60,input);
  if(state.mode==='story'&&!wasUnlocked&&Trial.unlocked(prefs.story))state.newTrial=true;
  if(before!==state.node){stage();scoreCue('travel');arrival()}
  if(state.phase==='dead')World.settle(state);

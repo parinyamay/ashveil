@@ -33,6 +33,21 @@ const url=process.argv[2]||pathToFileURL(resolve('ashveil/dist/index.html')).hre
  await page.keyboard.press('Escape');await page.keyboard.press('Escape');await snap(page,'pause4');
  const phone=await make({viewport:{width:844,height:390},hasTouch:true,isMobile:true,locale:'th-TH'});
  await btn(phone,'story').tap();await btn(phone,'skip').tap();await snap(phone,'mobile4');
+ // Hold the stick and press an action with a separate pointer.
+ const stick=await btn(phone,'stick').boundingBox(),attack=await btn(phone,'attack').boundingBox();
+ const flask=await btn(phone,'heal').boundingBox();
+ assert(flask.x>attack.x && flask.y>attack.y && attack.width>flask.width);
+ assert.equal(await btn(phone,'attack').evaluate(b=>getComputedStyle(b).borderRadius),'50%');
+ const client=await phone.context().newCDPSession(phone);
+ const send=(type,...touchPoints)=>client.send('Input.dispatchTouchEvent',{type,touchPoints});
+ const hand={x:stick.x+stick.width*.8,y:stick.y+stick.height/2,id:1};
+ await send('touchStart',hand);
+ await phone.waitForFunction(()=>stickMove===1);
+ await send('touchStart',hand,{x:attack.x+attack.width/2,y:attack.y+attack.height/2,id:2});
+ await phone.waitForFunction(()=>state.player.action==='attack'&&stickMove===1);
+ await send('touchCancel');
+ await phone.waitForFunction(()=>stickMove===0);
+ await phone.reload();await btn(phone,'story').tap();
  await btn(phone,'interact').tap();await btn(phone,'map').tap();await snap(phone,'mobileMap4');
  await btn(phone,'back').tap();await btn(phone,'jump').tap();await phone.waitForFunction(()=>state.player.y>0);
  await phone.setViewportSize({width:390,height:844});await snap(phone,'portrait4');

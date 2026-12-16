@@ -1,7 +1,13 @@
-ASHVEIL v4.2 • The Shattered Kingdom • Chapter I
+ASHVEIL v4.2.1 • The Shattered Kingdom • Chapter I
 
-เปิด ashveil/dist/index.html ในเบราว์เซอร์ หรือใช้ไฟล์ ASHVEIL-v4.2.html ฉบับออฟไลน์
+เปิด ashveil/dist/index.html ในเบราว์เซอร์ หรือใช้ไฟล์ ASHVEIL-v4.2.1.html ฉบับออฟไลน์
 เลือก TH ที่หน้าชื่อเกมเพื่อเปลี่ยนเป็นภาษาไทย บนมือถือแนะนำให้หมุนจอแนวนอน
+
+มือถือ • Mobile
+ลากจอยซ้ายเพื่อเดิน ปล่อยเพื่อหยุด ปุ่มโจมตีเบาวงใหญ่ล้อมด้วยปุ่มโจมตีหนัก ปัด กลิ้ง กระโดด และยา
+ขวดยาอยู่ล่างขวาใต้กระโดด เปลี่ยนจากวงแหวนเป็นแบบพัดได้ที่ ตั้งค่า → ปุ่มสัมผัส
+Drag the left stick sideways. Tap the centre sword for light attacks and the upper sword for heavy attacks.
+The flask sits below jump on the right. Switch Ring or Fan under Settings → Touch controls.
 
 Story Mode
 เริ่มที่ถ่านไฟสุดท้าย เดินไปทางขวา คุยกับเอลารา เลือกอาวุธกับมอร์เดรน และฝึกปัดที่เป้าซ้อม
@@ -117,7 +123,7 @@ Run the combat and animation tests with Node.js 22 from the extracted directory.
 node --test *.cjs
 
 Build the offline edition with Python 3
-python3 scripts/bundle.py ../ASHVEIL-v4.2.html
+python3 scripts/bundle.py ../ASHVEIL-v4.2.1.html
 
 Optional browser checks require Playwright and Chromium.
 node scripts/smoke.cjs

@@ -1,5 +1,12 @@
 # ASHVEIL · Patch Notes
 
+## v4.2.1 · Mobile controls
+
+- ใช้จอยซ้ายเดินซ้ายขวา พร้อมกดโจมตีด้วยนิ้วขวาได้ ยกนิ้วแล้วจอยคืนกลาง
+- วงแหวนเป็นค่าเริ่มต้น ปุ่มโจมตีเบาอยู่ตรงกลาง โจมตีหนักอยู่ด้านบน ปัดและกลิ้งอยู่ซ้าย กระโดดและใช้ยาอยู่ขวา
+- เปลี่ยนเป็นแบบพัดได้ใน ตั้งค่า → ปุ่มสัมผัส ทั้งสองแบบเก็บขวดยาไว้ฝั่งขวา
+- Drag the left stick to move. The right ring puts light attack in the centre and healing below jump. Settings → Touch controls switches between Ring and Fan. Trial records and combat timings carry over from v4.2.
+
 ## v4.2 · Trial of Ash
 
 [เล่นเกม](https://parinyamay.github.io/ashveil/) · [เกมออฟไลน์](https://parinyamay.github.io/ashveil/ASHVEIL-v4.2.html) · [คู่มือไทยและอังกฤษ](README.txt)

@@ -23,8 +23,15 @@ jobs:
         run: node --test *.cjs
       - name: Bundle the standalone game
         run: |
-          python3 scripts/bundle.py ashveil/dist/ASHVEIL-v4.2.html
-          cp ashveil/dist/ASHVEIL-v4.2.html ashveil/dist/ASHVEIL-v4.html
+          python3 scripts/bundle.py ashveil/dist/ASHVEIL-v4.2.1.html
+          cp ashveil/dist/ASHVEIL-v4.2.1.html ashveil/dist/ASHVEIL-v4.html
+      - name: Preserve the v4.2 download link
+        uses: actions/checkout@v7
+        with:
+          ref: e7508eb07f94788f14b243cee1995bac900e4475
+          path: previous42
+          persist-credentials: false
+      - run: python3 previous42/scripts/bundle.py ashveil/dist/ASHVEIL-v4.2.html
       - name: Retrieve v4.1 for the previous download link
         uses: actions/checkout@v7
         with:
