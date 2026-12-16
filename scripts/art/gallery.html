@@ -34,7 +34,7 @@ footer{border-top:1px solid var(--edge);padding-top:12px;flex-wrap:wrap;color:#d
 @media(max-width:880px){.layout{grid-template-columns:1fr;gap:22px}section{grid-row:1}#roster{grid-template-columns:repeat(4,1fr)}#roster canvas{width:min(100%,124px)}main{max-width:670px}#roster button{font-size:13px}header small{display:none}.tools select:first-child{flex-basis:100%}#speed{margin-left:auto}.head a{font-size:13px}#meta{line-height:1.75}}
 </style>
 <main>
-<header><div class="brand"><i></i>ASHVEIL</div><small>The Shattered Kingdom　 /　 Chapter I</small></header>
+<header><div class="brand"><i></i>ASHVEIL</div><small>The Shattered Kingdom　 /　 v4.1</small></header>
 <h1>Character in Motion</h1>
 <p>เลือกตัวละครและท่าที่ต้องการดู กดหยุดแล้วเลื่อนแถบเพื่อดูทีละเฟรม</p>
 <div class="layout">
@@ -56,7 +56,7 @@ footer{border-top:1px solid var(--edge);padding-top:12px;flex-wrap:wrap;color:#d
 const sheets=@SHEETS@,combos=@COMBOS@;
 const sources=@SOURCES@;
 const names={hero:'Kael',elara:'Elara',mordren:'Mordren',nyra:'Sister Nyra',guard:'Guard',hound:'Hound',brute:'Brute',archer:'Hollow Archer',knight:'Shield Knight',mage:'Mage',cultist:'Rotting Cultist',warden:'Grave Warden',wraith:'Wraith',acolyte:'Bell Acolyte',keeper:'The Bell Keeper',boss:'Veyr, the Crownless'};
-const labels={idle:'ยืนพัก',run:'วิ่ง',jump:'กระโดด',fall:'ตกลง',attack:'โจมตี',attack2:'โจมตีเบา 2',attack3:'โจมตีเบา 3',attack4:'โจมตีเบา 4',heavy:'โจมตีหนัก',parry:'ปัดป้อง',riposte:'สวนกลับ',plunge:'ทุบกลางอากาศ',land:'ลงพื้น',roll:'กลิ้งหลบ',hurt:'ถูกโจมตี',heal:'ดื่มยา',dead:'ล้มลง',stagger:'เสียหลัก',greet:'ทักทาย',sword:'ดาบใหญ่',spear:'หอก',hammer:'ค้อนศึก',twins:'ดาบคู่',windup:'ง้าง',slash:'ฟัน',lunge:'พุ่ง',slam:'ทุบพื้น',arrow:'ยิงธนู',cast:'ร่ายเวท',poison:'พิษ',mend:'รักษา',leap:'กระโจน',combo:'ฟันคู่',follow:'ฟันย้อน',eruption:'เสาเพลิง',swing:'เหวี่ยงระฆัง',delayed:'หน่วงจังหวะ',charge:'พุ่งกระแทก',wave:'คลื่นเสียง',double:'ทุบคู่',repeat:'ทุบซ้ำ',debris:'หินถล่ม',resonance:'เสียงสะท้อน',II:'เฟส 2'};
+const labels={idle:'ยืนพัก',run:'วิ่ง',jump:'กระโดด',fall:'ตกลง',attack:'โจมตี',attack2:'โจมตีเบา 2',attack3:'โจมตีเบา 3',attack4:'โจมตีเบา 4',heavy:'โจมตีหนัก 1',heavy2:'โจมตีหนัก 2',heavy3:'โจมตีหนัก 3',parry:'ปัดป้อง',riposte:'สวนกลับ',plunge:'ทุบกลางอากาศ',land:'ลงพื้น',roll:'กลิ้งหลบ',hurt:'ถูกโจมตี',heal:'ดื่มยา',dead:'ล้มลง',stagger:'เสียหลัก',greet:'ทักทาย',sword:'ดาบใหญ่',spear:'หอก',hammer:'ค้อนศึก',twins:'ดาบคู่',windup:'ง้าง',slash:'ฟัน',lunge:'พุ่ง',slam:'ทุบพื้น',arrow:'ยิงธนู',cast:'ร่ายเวท',poison:'พิษ',mend:'รักษา',leap:'กระโจน',combo:'ฟันคู่',follow:'ฟันย้อน',eruption:'เสาเพลิง',swing:'เหวี่ยงระฆัง',delayed:'หน่วงจังหวะ',charge:'พุ่งกระแทก',wave:'คลื่นเสียง',double:'ทุบคู่',repeat:'ทุบซ้ำ',debris:'หินถล่ม',resonance:'เสียงสะท้อน',II:'เฟส 2'};
 const $=id=>document.getElementById(id),stage=$('stage').getContext('2d'),images={},thumbs={};
 let kind='hero',row=0,position=0,playing=true,prevTime=performance.now();
 const clip=()=>kind==='hero'?combos[row]:null;
@@ -70,7 +70,10 @@ function choose(id){
  const s=sheets[id],num=Object.keys(names).indexOf(id);
  $('name').textContent=names[id];
  $('category').textContent=String(num+1).padStart(2,'0')+' / '+(num===0?'Kael':num<4?'The Last Ember':num<9?'The Fallen':num<14?'The Cursed':'Lords of the Eclipse');
- const sets=id==='hero'?Object.keys(combos).map(w=>new Option(labels[w]+' · คอมโบ 1 → 2 → 3 → 4',w)):[];
+ const sets=id==='hero'?Object.keys(combos).map(key=>{
+  const [w,strong]=key.split('-');
+  return new Option(labels[w]+(strong?' · คอมโบหนัก 1 → 2 → 3':' · คอมโบเบา 1 → 2 → 3 → 4'),key)
+ }):[];
  $('motion').replaceChildren(...sets,...s.rows.map((name,i)=>new Option(name.split('-').map(k=>id==='hero'&&k==='attack'?'โจมตีเบา 1':labels[k]||k).join(' · '),i)));
  $('sheet').href=images[id].src;$('sheet').download=s.file;
  selectRow($('motion').value);

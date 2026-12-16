@@ -2,7 +2,9 @@
 const {PNG}=require('pngjs');
 const fs=require('node:fs'),path=require('node:path');
 const {brush}=require('./pixels.cjs'),{armor,hound}=require('./figures.cjs'),{elara,mordren,robed}=require('./spirits.cjs');
-const {sheets}=require('../../ashveil/dist/sprites.js');
+const Kael=require('../../ashveil/dist/kael.js');
+const {chains}=require('../../ashveil/dist/core.js');
+const {link,sheets}=require('../../ashveil/dist/sprites.js');
 const dest=path.resolve(__dirname,'../../ashveil/dist');
 const plated=['hero','guard','knight','brute','warden','keeper','boss'];
 function paint(k,s,row,i){
@@ -11,6 +13,22 @@ function paint(k,s,row,i){
  const q=i/(s.count-(['run','idle','greet'].includes(a)?0:1)),t=q*Math.PI*2;
  const tile=new PNG({width:s.width,height:s.height});
  const b=brush(tile,s.x,s.y);
+ const cut=/^(attack|heavy)([234]?)$/.exec(a);
+ if(k==='hero' && (cut||a==='idle')){
+  const kind=cut?cut[1]:a,n=cut?Number(cut[2])||1:0;
+  const follow=cut&&n<chains[kind];
+  const progress=follow?Math.min(1,q/link):q;
+  const recovery=follow?Math.max(0,(q-link)/(1-link)):0;
+  const {img,ox,oy}=Kael.pose(m,kind,n,progress,recovery,cut?0:Math.sin(t)*.9);
+  for(let y=0;y<img.height;y++)for(let x=0;x<img.width;x++){
+   const start=(y*img.width+x)*4;
+   if(!img.data[start+3])continue;
+   const xx=x-ox+s.x,yy=y-oy+s.y;
+   if(xx<0||xx>=s.width||yy<0||yy>=s.height)throw Error('Cropped '+name);
+   tile.data.set(img.data.subarray(start,start+4),(yy*s.width+xx)*4);
+  }
+  return tile;
+ }
  if(k==='elara')elara(b,t,a==='greet');
  else if(k==='mordren')mordren(b,t,a==='greet');
  else if(plated.includes(k))armor(b,k,a,m,q,t,rage);

@@ -41,7 +41,7 @@ function sound(type,value){
   if(value==='leap'||value==='slam'||value==='eruption'){tone(156,.72,.38,'triangle',24);tone(83,.6,.22,'sawtooth',29)}
   else if(value==='attack'||value==='heavy'){
    const id=state.player.weapon;
-   if(state.player.combo===4)tone(195,.29,.19,'triangle',45);
+   if(state.player.combo===Combat.chains[state.player.action] && state.player.combo)tone(195,.29,.19,'triangle',45);
    if(id==='spear')tone(550,.17,.07,'triangle',85);
    else if(id==='twins')tone(460,.115,.08,'sawtooth',62);
    else if(id==='hammer')tone(146,.29,.22,'triangle',32);
@@ -73,7 +73,7 @@ function weaponLabel(id){
  return {sword:L('Greatsword','ดาบใหญ่'),spear:L('Spear','หอก'),hammer:L('Warhammer','ค้อนศึก'),twins:L('Twin Blades','ดาบคู่')}[id]
 }
 function weaponTrait(id){
- return {sword:L('Rising cut · sweep','ฟันเสยและกวาด'),spear:L('Long thrusts','แทงได้ไกล'),hammer:L('Ground shockwave','ทุบพื้นเป็นวงกว้าง'),twins:L('Double cut','ฟันสองจังหวะ')}[id]
+ return {sword:L('Sweeps · overhead cut','ฟันกวาดและผ่าลง'),spear:L('Long thrusts','แทงได้ไกล'),hammer:L('Ground shockwave','ทุบพื้นเป็นวงกว้าง'),twins:L('Double cut','ฟันสองจังหวะ')}[id]
 }
 function armory(){
  const inHub=state?.node.type==='hub';
@@ -87,7 +87,7 @@ function armory(){
  const w=cols[i],bars=metrics(w).map((m,j)=>'<div class="rating"><span>'+modes[j]+'</span><i><u style="width:'+Math.round(100*m/max[j])+'%"></u></i></div>').join('');
  return '<button data-cy="btn_equip_'+id+'" class="gear"><canvas width="72" height="72"></canvas><strong>'+weaponLabel(id)+'</strong><small>'+weaponTrait(id)+'</small><div class="ratings">'+bars+'</div><span class="equip">'+(prefs.weapon===id?L('Equipped','สวมใส่อยู่'):L('Equip','สวมใส่'))+'</span></button>'
  }).join('')+'</div><button class="back" data-cy="btn_back">'+L('Back','กลับ')+'</button>';
- const items=arms.map(id=>[id,()=>{prefs.weapon=id;save();if(inHub){state.player.weapon=id;Story.resumeStory()}else home(0);toast(L('Equipped · ','สวมใส่ · ')+weaponLabel(id))}]);
+ const items=arms.map(id=>[id,()=>{prefs.weapon=id;save();if(inHub){Combat.equip(state.player,id);Story.resumeStory()}else home(0);toast(L('Equipped · ','สวมใส่ · ')+weaponLabel(id))}]);
  items.push(['',leave]);bind($('panel'),items,Math.max(0,arms.indexOf(prefs.weapon)));
  $('rack').querySelectorAll('canvas').forEach((el,i)=>Art.portrait(el,arms[i]))
 }
@@ -179,7 +179,7 @@ document.addEventListener('fullscreenchange',()=>{if(scene==='home')util()});
 function toast(msg){$('toast').textContent=msg;feedback=2}
 function home(idx=0){
  state=null;change('home');
- $('chapter').textContent=L('The Shattered Kingdom','อาณาจักรที่แตกสลาย');
+ $('chapter').textContent=L('The Shattered Kingdom','อาณาจักรที่แตกสลาย')+'  ·  v4.1';
  menu($('mainmenu'),[[L('Story Run','โหมดเนื้อเรื่อง'),()=>prefs.story.seen?Story.startStory():Story.opening(),'story'],[L('Classic Run','โหมดคลาสสิก'),start,'new_run'],[L('Armory','คลังอาวุธ'),armory,'armory'],[L('How to Play','วิธีเล่น'),()=>info('help'),'help'],[L('Settings','ตั้งค่า'),()=>info('settings'),'settings']],idx);
  $('hint').innerHTML=pair('↑ ↓',L('Navigate','เลื่อนเมนู'))+pair('Enter',L('Select','เลือก'));util()
 }
@@ -194,6 +194,7 @@ function info(which,idx=0){
  heading(L('How to Play','วิธีเล่น'),true);
  const guide=[
   [L('Light combo','คอมโบโจมตีเบา'),L('Press J or tap light attack once per swing. Queue the next swing before the current one ends. The fourth deals 15% more damage.','กด J หรือแตะโจมตีเบาทีละครั้ง กดล่วงหน้าได้หนึ่งจังหวะ ท่าที่ 4 แรงขึ้น 15%')],
+  [L('Heavy combo','คอมโบโจมตีหนัก'),L('Press K or tap heavy attack three times. Kael winds up before the last blow, which deals 25% more damage.','กด K หรือแตะโจมตีหนัก 3 ครั้ง เคลจะถ่ายน้ำหนักก่อนท่าสุดท้ายที่แรงขึ้น 25%')],
   [L('Parry','ปัดป้อง'),L('When the blue shield flashes, press F or tap the shield just before contact. A miss leaves you exposed.','เมื่อโล่สีฟ้าวาบก่อนโดนโจมตี ให้กด F หรือแตะปุ่มโล่ ถ้าปัดพลาดจะเปิดช่องให้ศัตรูโจมตี')],
   [L('Critical counter','สวนกลับคริติคอล'),L('Stay close. Press J or K while the enemy is staggered to counter without spending stamina.','อยู่ใกล้ศัตรูที่เสียหลัก แล้วกด J หรือ K หรือแตะปุ่มโจมตีก่อนแถบเวลาหมด ท่าสวนกลับไม่ใช้สตามินา')],
   [L('Dodge','หลบหลีก'),L('Red diamonds warn of attacks you cannot parry. Roll away from slams, avoid violet bolts and move between flame columns.','สัญลักษณ์ข้าวหลามตัดสีแดงคือท่าที่ปัดไม่ได้ กลิ้งหลบท่าทุบและลูกพลังสีม่วง หรือขยับไปอยู่ระหว่างเสาเพลิง')],
@@ -300,7 +301,10 @@ function hud(){
  $('hp').style.width=100*p.hp/p.maxHp+'%';$('hpText').textContent=p.hp+' / '+p.maxHp;
  $('stam').style.width=100*p.stamina/p.maxStamina+'%';
  const combo=$('combo');
- if(combo.dataset.step!==String(p.combo)){
+ const size=Combat.chains[p.comboKind]||4;
+ if(combo.dataset.step!==String(p.combo)||combo.dataset.size!==String(size)){
+  combo.dataset.size=size;
+  combo.lastElementChild.hidden=size===3;
   combo.hidden=!p.combo;
   combo.dataset.step=p.combo;
   [...combo.children].forEach((dot,i)=>dot.classList.toggle('lit',i<p.combo));
@@ -361,7 +365,7 @@ function step(){
 
  if(e.type==='parry'){stall=.105;announce('',0)}
  if(e.type==='critical'){stall=.12;announce(L('Critical counter','สวนกลับคริติคอล')+'  ·  '+e.value,.88)}
- if(e.type==='hit'&&state.player.combo===4)stall=Math.max(stall,.06);
+ if(e.type==='hit'&&state.player.combo&&state.player.combo===Combat.chains[state.player.action])stall=Math.max(stall,state.player.action==='heavy'?.085:.06);
  if(e.type==='hit'||e.type==='hurt')stall=Math.max(stall,e.value>=40?.055:.025);
  if(e.type==='impact')stall=.068;
  if(e.type==='weapon')announce(weaponLabel(state.player.weapon)+' · '+weaponTrait(state.player.weapon),1.1);

@@ -31,9 +31,9 @@ for(const [kind,s] of Object.entries(sheets)){
    if(touched||opaque<70)errors.push([kind,name,i,'touches boundary or empty'].join(' '));
    const signature=pixels.digest('hex');
    unique.add(signature);
-   if(kind==='hero'&&name.includes('-attack')){
+   if(kind==='hero'&&/-(attack|heavy)/.test(name)){
     if(i===0&&carry!==null&&carry!==signature)errors.push(name+' starts in a different pose');
-    if(i===link*(s.count-1))carry=name.endsWith('4')?null:signature;
+    if(i===link*(s.count-1))carry=/-(attack4|heavy3)$/.test(name)?null:signature;
    }
   }
   if(unique.size<4)errors.push(kind+' '+name+' has fewer than four distinct poses');

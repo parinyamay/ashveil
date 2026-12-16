@@ -2,11 +2,11 @@
 const Sprites=(()=>{
  const sheets={};
  const weapons=['sword','spear','hammer','twins'];
- const motions='idle run jump fall attack attack2 attack3 attack4 heavy parry riposte plunge land'.split(' ');
+ const motions='idle run jump fall attack attack2 attack3 attack4 heavy heavy2 heavy3 parry riposte plunge land'.split(' ');
  function add(kind,file,rows,count,width,height,x,y){
   sheets[kind]={file,rows,count,width,height,x,y};
  }
- add('hero','kael.png',[...weapons.flatMap(w=>motions.map(a=>w+'-'+a)),'roll','hurt','heal','dead'],26,129,88,45,69);
+ add('hero','kael.png',[...weapons.flatMap(w=>motions.map(a=>w+'-'+a)),'roll','hurt','heal','dead'],26,132,86,46,70);
  for(const [kind,file] of Object.entries({elara:'elara.png',mordren:'mordren.png',nyra:'nyra.png'}))
   add(kind,file,['idle','greet'],32,88,68,39,62);
  const foes={
@@ -29,10 +29,10 @@ const Sprites=(()=>{
   if(u.kind!=='hero')return u;
   if(u.action==='idle'&&u.grounded&&(u.combo||u.release)&&u.elapsed<=.30){
    const release=u.release?Math.max(0,(u.elapsed-.16)/.14):0;
-   return {...u,action:'attack',combo:u.combo||u.release,progress:link+(1-link)*release};
+   return {...u,action:u.comboKind||'attack',combo:u.combo||u.release,progress:link+(1-link)*release};
   }
-  if(u.action==='attack' && u.combo<4 && u.progress>.5)
-   return {...u,progress:.5+(u.progress-.5)*(link-.5)*2};
+  if((u.action==='attack' && u.combo<4 || u.action==='heavy' && u.combo<3) && u.progress)
+   return {...u,progress:u.progress*link};
   return u;
  }
  function frame(u,time){
@@ -47,7 +47,7 @@ const Sprites=(()=>{
    const period=s.rows.includes('greet')?3.2:a==='run'?(u.kind==='hound'?.36:.48):1.6;
    q=(time/period)%1;
   }
-  if(hero&&a==='attack'&&u.combo>1)name='attack'+u.combo;
+  if(hero&&(a==='attack'||a==='heavy')&&u.combo>1)name=a+u.combo;
   if(hero&&motions.includes(name))name=u.weapon+'-'+name;
   if(!hero&&(a==='attack'||a==='windup'))name=u.move+'-'+a;
   if(u.enraged&&(u.kind==='boss'||u.kind==='keeper'))name='II-'+name;
@@ -71,6 +71,12 @@ const Sprites=(()=>{
   return !!(img?.naturalWidth&&img.complete!==false);
  }
  function draw(c,u,time){
+  // Sample at game time instead of quantizing the long hammer swing to
+  // the gallery's 26 poses. The sheet remains usable on its own.
+  if(u.kind==='hero' && (u.action==='attack'||u.action==='heavy') && typeof Kael!=='undefined'){
+   Kael.draw(c,u);
+   return true;
+  }
   const s=sheets[u.kind],img=images[u.kind];
   if(!loaded(u.kind))return false;
   const {index,row}=frame(u,time);

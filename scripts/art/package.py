@@ -13,17 +13,21 @@ sheets = json.loads(subprocess.check_output(
     ['node', '-p', "JSON.stringify(require('./sprites.js').sheets)"], cwd=dist))
 gallery = Path(__file__).with_name('gallery.html').read_text(encoding='utf-8')
 gallery = gallery.replace('@SHEETS@', json.dumps(sheets))
-# Replay four taps through the simulation so preview timings match each weapon.
+# Replay full light and heavy chains through the simulation so preview timings match each weapon.
 combos = subprocess.check_output(['node', '-e', """
 const C=require('./core.js'),Sprites=require('./sprites.js'),clips={};
-for(const weapon of Object.keys(C.weapons)){
- const s=C.newRun(1,weapon),p=s.player,frames=clips[weapon]=[];
+for(const weapon of Object.keys(C.weapons))for(const [kind,length] of Object.entries(C.chains)){
+ const key=kind==='attack'?weapon:weapon+'-heavy';
+ const s=C.newRun(1,weapon),p=s.player,frames=clips[key]=[];
+ let sawFinisher=false;
  s.enemies=[];
  do{
-  C.step(s,1/60,{attack:!frames.length || (p.elapsed===1/60 && p.combo<4)});
+  C.step(s,1/60,{[kind]:!frames.length || (p.elapsed===1/60 && p.combo<length)});
+  if(p.combo===length&&p.struck)sawFinisher=true;
   const {row,index}=Sprites.frame(p,s.time);
   frames.push([row,index]);
- }while(p.action==='attack');
+ }while(p.action===kind);
+ if(!sawFinisher)throw Error('Incomplete combo '+key);
 }
 console.log(JSON.stringify(clips));
 """], cwd=dist, text=True)
@@ -48,6 +52,8 @@ Place each tile at [-x, -y] relative to the actor's foot pivot. Mirror to face l
 II- identifies the second boss phase. Windup and attack are separate tracks.
 Kael attack, attack2, attack3 and attack4 form a light combo. For the first
 three, frame 20 (zero-based) joins the next row. Frames 21-25 return to idle.
+The same rule applies to heavy and heavy2. Heavy3 includes its own wind-up.
+The game samples the armour and cloth rig directly during attacks.
 Idle, run and greet loop. Combat clips follow normalized gameplay time.
 Use sprites.js for the runtime row lookup and timing. The viewer loops all rows
 for inspection. Single attacks in the viewer use a slower preview speed.

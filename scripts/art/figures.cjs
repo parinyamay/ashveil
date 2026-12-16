@@ -1,4 +1,4 @@
-const {ink,bone,gold,R,A,cos,sin}=require('./pixels.cjs');
+const {weapon,ink,bone,gold,R,A,cos,sin}=require('./pixels.cjs');
 const Motion=require('../../ashveil/dist/motion.js');
 const tau=Math.PI*2;
 const mix=(a,b,q)=>a+(b-a)*q;
@@ -88,43 +88,6 @@ function arm(b,p,x,y,hx,hy){
  }
  b.line(ex,ey-2,hx-1,hy-2,p.d);b.box(ex-2,ey-1,4,2,p.a);b.dot(ex+1,ey-1,gold);
 }
-function weapon(b,p,id,x,y,a,len,fire){
- const {l,d,p:fill}=b.local(x,y,a);
- const hammer=id==='hammer',bell=id==='bell',spear=id==='spear',twins=id==='twins',axe=id==='cleaver';
- const end=hammer||bell||spear?len-6:4;
- l(spear?-14:-8,0,end,0,ink,4);l(spear?-13:-7,0,end,0,'915337',2);l(-6,-1,end,-1,'df9954');
- l(-7,-1,-7,1,gold,2);
- if(bell){
-  fill(ink,10,-5,14,-9,23,-10,28,-13,30,-12,30,12,28,13,23,10,14,9,10,5);
-  fill('7b3830',11,-4,15,-8,24,-9,28,-11,28,11,24,9,15,8,11,4);
-  fill('b96532',12,-4,16,-8,25,-9,27,-10,27,-3,14,-1);
-  for(const i of [14,17,25,28]){const r=i===28?11:i===25?9:7;l(i,-r,i,r,gold);l(i,-r,i,-3,bone)}
-  l(29,-11,29,11,'3a1925');l(30,0,32,0,ink,4);l(30,-1,32,-1,gold,2);
-  for(const s of [1,-1]){l(18,0,21,4*s,gold);l(21,4*s,24,0,gold)}
-  if(fire){l(29,5,24,2,bone);l(24,2,21,4,bone);l(21,4,17,0,'ff9820')}
- }else if(hammer){
-  const h=len-6;
-  fill(ink,h-9,-11,h+8,-11,h+8,-7,h+6,0,h+8,7,h+8,11,h-9,11,h-7,0);
-  fill(p.b,h-7,-9,h+6,-9,h+4,0,h+6,9,h-7,9,h-5,0);
-  for(const s of [-1,1]){l(h-7,s*9,h+6,s*9,p.d,2);l(h+4*s,-9,h+4*s,9,gold);d(h+4*s,-6,bone)}
-  fill(gold,h-3,0,h,-5,h+3,0,h,5);fill('992331',h-1,0,h,-3,h+1,0,h,3);d(h,-1,bone);
- }else if(spear){
-  fill(ink,len-18,-5,len+1,0,len-18,5,len-14,0);
-  fill('9691ab',len-16,-4,len-1,0,len-16,4,len-12,0);l(len-16,-4,len,0,bone);
-  l(len-16,0,len-3,0,'ece0cf');l(len-18,-2,len-18,3,gold,2);
-  fill('c32130',len-19,1,len-22,6,len-28,5,len-33,8,len-29,3,len-23,3);
- }else{
-  const w=axe?5:twins?2:3,tip=twins?-7:axe?-3:0;
-  fill(ink,1,-w,len-6,-w,len+1,tip,len-4,w,1,w);
-  fill(axe?'895347':'8d8098',3,-w+1,len-6,-w+1,len-1,tip,len-5,w-1,3,w-1);
-  l(3,-w+1,len-6,-w+1,fire?'ff932c':bone);l(len-6,-w+1,len,tip,bone);
-  l(4,0,len-5,0,fire?'ff601e':'c8bec7');l(4,w-1,len-5,w-1,'4a364c');
-  if(axe)for(let i=6;i<len-5;i+=5)d(i,2,gold);
-  l(2,-w-3,2,w+3,ink,3);l(2,-w-2,2,w+2,gold);
-  d(2,-w-2,bone);d(2,0,'ff4a24');
- }
- b.box(x-2,y-2,5,5,ink);b.box(x-1,y-1,3,3,p.b);b.box(x-1,y-1,3,1,p.e);
-}
 function enemyPose(k,a,m,q){
  const strike=a==='attack',wind=a==='windup',bell=k==='keeper';
 
@@ -156,19 +119,16 @@ function enemyPose(k,a,m,q){
  return {angle,hx,hy,lean:(hit*5-ready*2)*(1-recover),crouch:ready*2*(1-recover)};
 }
 function armor(b,k,a,m,q,t,rage){
- const combo=k==='hero'&&a.startsWith('attack')?Number(a.slice(6))||1:0;
- if(combo){
-  a='attack';
-  // A quarter wave of cloth motion per swing. The loose end trails the torso.
-  const phase=combo<4?Math.min(1,q/.8):q;
-  t=(combo-1+phase)*tau/4;
-  if(combo<4&&q>.8)t=mix(t,combo===1?0:tau,ease((q-.8)/.2));
- }
  const p=metal(k,rage),hero=k==='hero',king=k==='boss',bell=k==='keeper',big=bell||k==='brute'||k==='warden';
  const run=a==='run',air=a==='jump'||a==='fall',dead=a==='dead',roll=a==='roll';
- const v=hero?Motion.sample({action:a,combo,weapon:m,progress:q,duration:a==='parry'?.52:.4,elapsed:q*.4,y:a==='plunge'?50*(1-q):0},t/15,0):enemyPose(k,a,m,q);
+ const v=hero?Motion.sample({action:a,weapon:m,progress:q,duration:a==='parry'?.52:.4,elapsed:q*.4,y:a==='plunge'?50*(1-q):0},t/15,0):enemyPose(k,a,m,q);
  let {angle,hx,hy}=v;
- let x=R(v.lean+(run?2:0)),y=R(v.crouch+(run?A(sin(t))*1.8:combo?0:sin(t)*.85));
+ if(hero&&run){
+  const ready={sword:[-2.23,-3,-25],hammer:[-2.54,6,-24],spear:[-.23,10,-20],twins:[-.73,10,-19]};
+  [angle,hx,hy]=ready[m];angle+=.06*sin(t);
+  if(m==='twins'){v.ox=-8;v.oy=-17;v.off=3.38}
+ }
+ let x=R(v.lean+(run?2:0)),y=R(v.crouch+(run?A(sin(t))*1.8:sin(t)*.85));
  if(air){x=2;y=-2;angle+=a==='jump'?-.47:.12}
  if(a==='hurt'){x-=R(5*sin(q*Math.PI));y+=2}
  if(a==='stagger'){x=5;y=6;hx=4;hy=-14;angle=big?-.14:.17}
@@ -176,7 +136,7 @@ function armor(b,k,a,m,q,t,rage){
  if(dead){x=R(3*q);y=R(8*ease(q));angle=-1.75*q;hy=-18;hx=3}
  if(roll){y=5;x=1}
  if(hero||king){
-  cape(b,p,x-3,y-28,t,run||air||roll,king,combo?Math.max(0,y-1):0);
+  cape(b,p,x-3,y-28,t,run||air||roll,king);
   for(let i=0;i<5;i++){
    const xx=x-10-i*5,yy=y-14+sin(t+i*2)*2;
    b.poly(i%2?p.s:p.r,xx,yy-9,xx+7,yy-11,xx-6,yy+(run||air?-4:2)+i%3);
@@ -184,8 +144,7 @@ function armor(b,k,a,m,q,t,rage){
  }
  const twins=hero&&m==='twins'&&!['heal','roll','dead','hurt'].includes(a);
  if(twins){arm(b,p,x+4,y-22,x+v.ox,y+v.oy);weapon(b,p,m,x+v.ox,y+v.oy,v.off,20)}
- const stride=combo?ease(q/.31)*(1-ease((q-.53)/.27)):0;
- legs(b,p,q,run,x,y,air||roll?1:0,stride);
+ legs(b,p,q,run,x,y,air||roll?1:0);
  if(bell||king||big){
   for(let i=-10;i<=9;i+=3){
    const hem=R(-4+sin(t+i*.5)*1.4+sin(i*1.6)*2);

@@ -1,6 +1,6 @@
-ASHVEIL v4.0 • The Shattered Kingdom • Chapter I
+ASHVEIL v4.1 • The Shattered Kingdom • Chapter I
 
-เปิด ashveil/dist/index.html ในเบราว์เซอร์ หรือใช้ไฟล์ ASHVEIL-v4.html ฉบับออฟไลน์
+เปิด ashveil/dist/index.html ในเบราว์เซอร์ หรือใช้ไฟล์ ASHVEIL-v4.1.html ฉบับออฟไลน์
 เลือก TH ที่หน้าชื่อเกมเพื่อเปลี่ยนเป็นภาษาไทย บนมือถือแนะนำให้หมุนจอแนวนอน
 
 Story Run
@@ -21,7 +21,7 @@ Classic Run
 
 คลังอาวุธ
 เลือกอาวุธเริ่มต้นจากเมนูคลังอาวุธก่อนเริ่มรอบ กด R หรือแตะชื่ออาวุธใต้แถบพลังชีวิตเพื่อสลับระหว่างเล่น
-ดาบใหญ่  โจมตีเบาฟันเสย โจมตีหนักกวาดได้กว้าง
+ดาบใหญ่  เปิดด้วยการฟันเฉียงลง สลับกวาดสองทิศทาง แล้วผ่าลงจากเหนือหัว
 หอก  แทงได้ไกลที่สุด แต่ท่าทุบพื้นมีรัศมีแคบ
 ค้อนศึก  ท่าหนักสร้างแรงกระแทกเป็นวงรอบจุดที่ทุบ ใช้สตามินามาก
 ดาบคู่  โจมตีเร็วในระยะประชิด ท่าหนักฟันสลับมือสองจังหวะ
@@ -30,6 +30,11 @@ Classic Run
 กด J หรือแตะปุ่มโจมตีเบา 4 ครั้งต่อเนื่องบนพื้น กดล่วงหน้าได้ทีละหนึ่งท่า
 ทุกท่าใช้สตามินาตามอาวุธ ท่าที่ 4 แรงขึ้น 15% ก่อนปัดเศษ นับตามท่าที่ออกแม้ฟันพลาด
 เมื่อหยุดนานเกิน 0.16 วินาทีหลังจบท่า เดิน เปลี่ยนอาวุธ ใช้ท่าอื่น หรือโดนโจมตี จะเริ่มชุดใหม่
+
+คอมโบโจมตีหนัก
+กด K หรือแตะโจมตีหนัก 3 ครั้งบนพื้น รับปุ่มล่วงหน้าได้หนึ่งท่า
+ช่วงถ่ายน้ำหนักก่อนท่าที่ 3 ไม่มีดาเมจและอาจถูกขัดจังหวะ ท่าจบแรงขึ้น 25% ก่อนปัดเศษ
+กดสลับเบาและหนักเพื่อเริ่มคอมโบชนิดใหม่ อ่านรายละเอียดที่ CHANGELOG.md
 
 การปัดป้องและสวนกลับ
 กด F หรือแตะโล่เมื่อสัญลักษณ์โล่สีฟ้าวาบในช่วง 0.20 วินาทีก่อนโดนโจมตี ใช้สตามินา 14 หน่วย
@@ -80,7 +85,7 @@ Run the combat and animation tests with Node.js 22 from the extracted directory.
 node --test *.cjs
 
 Build the offline edition with Python 3
-python3 scripts/bundle.py ../ASHVEIL-v4.html
+python3 scripts/bundle.py ../ASHVEIL-v4.1.html
 
 Optional browser checks require Playwright and Chromium.
 node scripts/smoke.cjs
@@ -100,7 +105,9 @@ Play at https://parinyamay.github.io/ashveil/
 
 Sprite production
 ashveil/dist/sprites.js defines the sheet layout, local foot pivots and animation selection.
-The game uses the atlas once it loads, with the earlier canvas actors as a fallback.
+ashveil/dist/kael.js samples attack poses at game time, including the cape and armour.
+ashveil/dist/pixels.js supplies pixel drawing to the game and the offline sprite builder.
+Other actions use the atlas once it loads, with the earlier canvas actors as a fallback.
 scripts/art/figures.cjs draws armour, weapons and the hound.
 scripts/art/spirits.cjs draws the inhabitants of the Last Ember and robed enemies.
 For art changes only, install pngjs 7 in your local development environment.

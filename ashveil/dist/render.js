@@ -304,44 +304,7 @@ const smooth=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};
 const mix=(x,y,k)=>x+(y-x)*k;
 function pose(u){
  const ground=surfaces.reduce((top,b)=>b.x<=u.x&&u.x<=b.x+b.w&&b.y<=u.y?Math.max(top,b.y):top,0);
- return Motion.sample(Sprites.lightPose(u),t,ground)
-}
-// Trace both edges along the last fraction of the actual cut. An upward
-// return and an off-hand cut therefore sweep in their own directions.
-function lightTrail(u,v){
- if(Math.max(v.arc,v.offArc)<.015)return;
- const finish=u.combo===4;
- if(v.trail==='thrust'){
-  c.save();c.translate(v.lean,v.crouch);trail(v);
-  if(finish){c.globalAlpha*=v.arc;star(v.hx+cos(v.angle)*v.len,v.hy+sin(v.angle)*v.len,7,bone)}
-  c.restore();return;
- }
- const samples=[];
- for(let i=0;i<10;i++){
-  const progress=Math.max(0,u.progress-(9-i)*.019);
-  samples.push(Motion.sample(Sprites.lightPose({...u,progress}),t,0));
- }
- const colors=finish?['#ff3b1960','#ff9e39de','#fffddd']:['#ff742f47','#ffc464aa','#fff4c8'];
- for(const off of [false,true]){
-  const arc=off?v.offArc:v.arc;
-  if(!arc)continue;
-  const path=samples.map(m=>{
-   const a=off?m.off:m.angle,dx=cos(a),dy=sin(a),r=m.len+(v.trail==='crush'?4:1);
-   return [m.lean+(off?m.ox:m.hx)+r*dx,m.crouch+(off?m.oy:m.hy)+r*dy,dx,dy];
-  });
-  c.save();c.globalAlpha*=arc;
-  for(let j=0;j<3;j++){
-   c.beginPath();
-   for(const [x,y] of path)c.lineTo(x,y);
-   for(let i=9;i>=0;i--){
-    const [x,y,dx,dy]=path[i],width=[11,5,1.5][j]*(finish?1.32:1)*i/9;
-    c.lineTo(x-dx*width,y-dy*width);
-   }
-   c.fillStyle=colors[j];c.fill();
-  }
-  if(finish)star(path[9][0],path[9][1],6,bone);
-  c.restore();
- }
+ return Motion.sample(u,t,ground)
 }
 function trail(v,secondary=false){
  const arc=secondary?v.offArc:v.arc;
@@ -678,7 +641,6 @@ function unit(u){
  if(k==='mage')glow(13,-40,a==='windup'?12+q*13:10,'#d67bffd1');
  if(u.elite&&!dead){glow(0,-23,30,'#ffb30572');star(-15,-39,5,'#ffe677')}
  if(hero){
-  const v=pose(u);
   if(a==='roll')c.globalAlpha*=.78;
   else if(u.invuln>0&&a!=='riposte'&&floor(t*17)%2)c.globalAlpha*=.55;
   if(a==='plunge')for(let i=0;i<9;i++)box(-10+i*3,-39-rnd(i)*26,1,5+q*20,'#ffd486a0');
@@ -688,9 +650,8 @@ function unit(u){
   }
   if(a==='heal')glow(5,-24,25,'#fcff84a8');
   c.save();c.beginPath();c.rect(-100,-150,200,151);c.clip();
-  if(a==='attack')lightTrail(u,v);
-  else{
-   c.translate(v.lean,v.crouch);trail(v);
+  if(a!=='attack'&&a!=='heavy'){
+   const v=pose(u);c.translate(v.lean,v.crouch);trail(v);
    if(u.weapon==='twins')trail(v,true);
   }
   c.restore()

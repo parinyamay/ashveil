@@ -25,6 +25,15 @@ const Combat = (() => {
       plunge:{cost:23, damage:34, range:47}
     }
   };
+  const chains={attack:4,heavy:3};
+  const windups={sword:.16,spear:.13,hammer:.22,twins:.10};
+  // The added time belongs to the third swing. A single contact resolves
+  // the crossed blades together, including the bonus before rounding.
+  function markers(p){
+    const stats=attackStats(p,p.action);
+    if(p.action==='heavy'&&p.combo===3)return {point:.56,delay:windups[p.weapon]};
+    return {point:stats.point,secondPoint:stats.secondPoint,delay:0};
+  }
   const weaponIds = Object.keys(weapons);
   const parryWindow=.20, ripostePoint=.46;
   const criticalPower={sword:105, spear:100, hammer:122, twins:94};
@@ -105,6 +114,7 @@ const Combat = (() => {
   }
   function start(u, action, duration = 0, combo = 0) {
     if (u.kind==='hero') {
+      u.comboKind=combo ? (action==='idle'?u.comboKind:action) : null;
       u.combo=combo;
       u.release=0;
     }
@@ -122,6 +132,14 @@ const Combat = (() => {
   }
   function emit(s, type, u, value) {
     s.events.push({type, x:u.x, y:u.y, value});
+  }
+  function equip(p,weapon){
+    if(!weaponIds.includes(weapon)||p.weapon===weapon)return;
+    if(p.action==='heavy'||p.action==='attack')start(p,'idle');
+    p.weapon=weapon;
+    p.combo=p.release=0;
+    p.comboKind=p.buffer=null;
+    p.switchPending=false;
   }
   function newRun(seed = 1, weapon = 'sword', options = {}) {
     const player = {...unit('hero', 65), stamina:100, maxStamina:100,
@@ -222,7 +240,9 @@ const Combat = (() => {
     const area=p.weapon==='hammer' && p.action==='heavy';
     const reachY=plunge ? 27 : p.weapon==='sword' ? 34 : p.weapon==='spear' ? 15 : 25;
     const back=plunge ? stats.range : p.weapon==='sword' ? 15 : p.weapon==='spear' ? 3 : 9;
-    const damage=stats.secondPoint ? (second ? 18 : 17) : stats.damage*(p.combo===4 ? 1.15 : 1);
+    const finisher=p.action==='heavy'&&p.combo===3;
+    const split=stats.secondPoint&&!finisher;
+    const damage=split ? (second ? 18 : 17) : stats.damage*(finisher?1.25:p.combo===4?1.15:1);
     if (plunge) emit(s,'impact',p,stats.range);
     else emit(s, 'swing', p, p.action);
     if (area) emit(s,'impact',{x:p.x+p.dir*22,y:p.y},32);
@@ -239,7 +259,7 @@ const Combat = (() => {
       damageEnemy(s,e,shield ? Math.ceil(damage*.55) : damage);
       if (e.hp && !isBoss(e) && e.kind!=='warden' && (e.kind!=='brute'||area||(heavy && e.action!=='windup'))) {
         start(e,'hurt',heavy ? .38 : .23);
-        const knock=stats.secondPoint && !second ? 0 : heavy ? 8 : 3;
+        const knock=split && !second ? 0 : heavy ? 8 : 3;
         move(s, e, (plunge ? Math.sign(e.x-p.x) : p.dir) * knock);
       }
     }
@@ -265,14 +285,20 @@ const Combat = (() => {
     }
     const stats = attackStats(p,kind);
     const cost = kind === 'roll' ? (has(s,'feather') ? 12 : 24) : kind==='parry' ? 14 : stats.cost;
-    if (p.stamina < cost) { p.combo=0; emit(s,'empty',p,kind); return; }
+    if (p.stamina < cost) { p.combo=0; p.comboKind=null; emit(s,'empty',p,kind); return; }
     p.stamina -= cost;
     p.regenDelay = kind === 'heavy' ? .65 : kind === 'plunge' ? .55 : .44;
     if (kind === 'roll') {
       start(p,'roll',.46);
       p.invuln = Math.max(.32,p.invuln);
       emit(s,'roll',p);
-    } else if (kind==='attack') start(p,kind,stats.duration,p.combo+1);
+    } else if (chains[kind]) {
+      const next=kind===p.comboKind?p.combo+1:1;
+      const delay=kind==='heavy'&&next===3?windups[p.weapon]:0;
+      start(p,kind,stats.duration+delay,next);
+      // Let a full 100-point bar fund three 44-cost swings on dry ground.
+      if(kind==='heavy'&&p.weapon==='hammer'&&next===2)p.regenDelay=.62;
+    }
     else if (kind==='parry') start(p,kind,.52);
     else start(p,kind,kind === 'plunge' ? .4 : stats.duration);
   }
@@ -283,10 +309,10 @@ const Combat = (() => {
     else p.coyote = Math.max(0,p.coyote-dt);
     p.regenDelay = Math.max(0,p.regenDelay-dt);
     if (!p.regenDelay) p.stamina = Math.min(p.maxStamina,p.stamina+35*dt*(s.regenMult??1));
-    // The next light starts at the previous follow-through. If the player
+    // The next matching attack starts at the previous follow-through. If the player
     // waits, release the guard without locking out movement or defence.
     if (p.progress === 1 && p.action !== 'plunge') {
-      const link=p.action==='attack' && p.combo<4 && p.grounded;
+      const link=p.combo && p.combo<chains[p.action] && p.grounded;
       start(p,'idle',0,link?p.combo:0);
     }
     if (free(p) && p.combo && p.elapsed>=.16) {
@@ -298,19 +324,19 @@ const Combat = (() => {
     const kind = ['roll','parry','heal','heavy','attack'].find(k=>input[k]);
     if (kind) {
       // One deliberate tap queues one follow-up, even for the slow hammer.
-      const chain=kind==='attack' && p.action==='attack' && p.combo<4;
+      const chain=kind===p.action && p.combo<chains[kind];
       p.buffer={kind,left:chain ? p.duration-p.elapsed+.04 : .14};
     }
     if (free(p)) {
       if (p.switchPending) {
         p.switchPending=false;
-        p.combo=p.release=0;
+        p.combo=p.release=0; p.comboKind=null;
         p.weapon=weaponIds[(weaponIds.indexOf(p.weapon)+1)%weaponIds.length];
         emit(s,'weapon',p,p.weapon);
       }
       if (dir) p.dir = dir;
       if (input.jump && p.coyote>0) {
-        p.combo=p.release=0;
+        p.combo=p.release=0; p.comboKind=null;
         p.vy = 300;
         p.grounded = false;
         p.coyote = 0;
@@ -339,13 +365,14 @@ const Combat = (() => {
       // Preserve upward momentum on a simultaneous jump, or briefly hang at the apex.
       p.vy = p.progress < .4 ? Math.max(p.vy,700*dt) : -390;
     } else if (p.action === 'attack' || p.action === 'heavy') {
-      const heavy = p.action === 'heavy', {point,secondPoint} = attackStats(p,p.action);
-      if (p.progress > point-.12 && p.progress < point) move(s,p,p.dir*dt*(heavy?78:62));
-      if (!p.struck && p.progress >= point) {
+      const heavy=p.action==='heavy', {point,secondPoint,delay}=markers(p);
+      const swing=(p.elapsed-delay)/(p.duration-delay);
+      if (swing > point-.12 && swing < point) move(s,p,p.dir*dt*(heavy?78:62));
+      if (!p.struck && swing >= point) {
         p.struck = true;
         strike(s,p);
       }
-      if (secondPoint && !p.followed && p.progress>=secondPoint) {
+      if (secondPoint && !p.followed && swing>=secondPoint) {
         p.followed=true;
         strike(s,p,true);
       }
@@ -620,6 +647,6 @@ const Combat = (() => {
       s.phase='choice';
     }
   }
-  return {newRun,step,choose,enter,enemy,random,weapons,parryWindow,ripostePoint,canParry,counterTarget};
+  return {newRun,step,choose,enter,enemy,random,equip,weapons,chains,windups,markers,parryWindow,ripostePoint,canParry,counterTarget};
 })();
 if (typeof module !== 'undefined') module.exports = Combat;
