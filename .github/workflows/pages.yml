@@ -23,6 +23,8 @@ jobs:
         run: node --test *.cjs
       - name: Bundle the standalone game
         run: python3 scripts/bundle.py ashveil/dist/ASHVEIL-v4.html
+      - name: Build sprite gallery and asset archive
+        run: python3 scripts/art/package.py ashveil/dist
       - uses: actions/upload-pages-artifact@v5
         with:
           path: ashveil/dist

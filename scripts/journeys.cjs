@@ -13,8 +13,18 @@ async function journey(browser,url,createPilot,path,shots,seed=17) {
   window.renderNext=()=>frameQueue.splice(0).forEach(fn=>fn(performance.now()));
  });
  await page.goto(url);
+ // A procedural fallback must not hide a missing or undecodable atlas in CI.
+ const missing=await page.evaluate(()=>Object.keys(Sprites.sheets).filter(k=>!Sprites.loaded(k)));
+ if(missing.length)throw Error('Missing sprites '+missing.join(', '));
  await page.addScriptTag({content:'window.pilot=('+createPilot.toString()+')(Combat)'});
  await page.evaluate(({path,seed})=>{
+  const originalDraw=Sprites.draw,seen=new Set();
+  Sprites.draw=(ctx,u,time)=>{
+   const ok=originalDraw(ctx,u,time);
+   if(ok)seen.add(u.kind+(u.enraged?' II':''));
+   return ok;
+  };
+  window.renderedSprites=seen;
   const button=id=>document.querySelector('[data-cy="btn_'+id+'"]').click();
   button('audio');
   if(path!=='classic')button('story');
@@ -63,7 +73,10 @@ async function journey(browser,url,createPilot,path,shots,seed=17) {
   if(!await page.evaluate(()=>state.node.type==='hub'&&state.profile.lore.includes('core')&&!state.boons.length))throw Error('Core missing');
  }
  if(errors.length)throw Error(errors.join());
- return {path,...result};
+ const sprites=await page.evaluate(()=>[...window.renderedSprites]);
+ const boss=path==='classic'?'boss':'keeper';
+ for(const kind of ['hero',boss,boss+' II'])if(!sprites.includes(kind))throw Error('Unrendered '+kind);
+ return {path,...result,sprites};
  }finally{await page.close()}
 }
 if(require.main===module)(async()=>{

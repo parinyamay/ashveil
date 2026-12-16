@@ -1,0 +1,79 @@
+// Local foot pivots and animation names are shared by the painter and the game.
+const Sprites=(()=>{
+ const sheets={};
+ const weapons=['sword','spear','hammer','twins'];
+ const motions='idle run jump fall attack heavy parry riposte plunge land'.split(' ');
+ function add(kind,file,rows,count,width,height,x,y){
+  sheets[kind]={file,rows,count,width,height,x,y};
+ }
+ add('hero','kael.png',[...weapons.flatMap(w=>motions.map(a=>w+'-'+a)),'roll','hurt','heal','dead'],20,142,92,57,69);
+ for(const [kind,file] of Object.entries({elara:'elara.png',mordren:'mordren.png',nyra:'nyra.png'}))
+  add(kind,file,['idle','greet'],32,88,68,39,62);
+ const foes={
+  guard:['guard.png','slash'],hound:['hound.png','lunge'],brute:['brute.png','slam'],
+  mage:['mage.png','cast'],archer:['archer.png','arrow'],knight:['knight.png','slash'],
+  cultist:['cultist.png','poison'],warden:['warden.png','slam'],wraith:['wraith.png','slash'],
+  acolyte:['acolyte.png','mend slash'],boss:['veyr.png','leap combo follow eruption slash lunge slam'],
+  keeper:['keeper.png','swing slam delayed charge wave double repeat debris resonance']
+ };
+ for(const [kind,[file,names]] of Object.entries(foes)){
+  const boss=kind==='keeper'||kind==='boss';
+  const rows=['idle','run','hurt','stagger','dead',...names.split(' ').flatMap(m=>[m+'-windup',m+'-attack'])];
+  if(boss)rows.push(...rows.map(s=>'II-'+s));
+  add(kind,file,rows,boss?16:12,112,89,51,68);
+ }
+ function frame(u,time){
+  const s=sheets[u.kind],a=u.action||'idle',hero=u.kind==='hero';
+  let name=a,q=u.progress||0;
+  if(a==='greet'){
+   q=(time/2.4)%1;
+  }else if(hero&&(a==='idle'||a==='run')&&!u.grounded){
+   name=u.vy>0?'jump':'fall';q=1-Math.min(1,Math.abs(u.vy)/300);if(name==='fall')q=1-q;
+  }else if(a==='idle'||a==='run'){
+   const period=s.rows.includes('greet')?3.2:a==='run'?(u.kind==='hound'?.36:.48):1.6;
+   q=(time/period)%1;
+  }
+  if(hero&&motions.includes(name))name=u.weapon+'-'+name;
+  if(!hero&&(a==='attack'||a==='windup'))name=u.move+'-'+a;
+  if(u.enraged&&(u.kind==='boss'||u.kind==='keeper'))name='II-'+name;
+  let row=s.rows.indexOf(name);
+  if(row<0)row=0;
+  const loop=(a==='idle'||a==='run'||a==='greet')&&!(hero&&!u.grounded);
+  const index=Math.max(0,Math.min(s.count-1,loop?Math.floor(q*s.count):Math.round(q*(s.count-1))));
+  return {name:s.rows[row],index,row};
+ }
+ const images={};
+ if(typeof Image!=='undefined'){
+  for(const [kind,s] of Object.entries(sheets)){
+   const img=images[kind]=new Image();img.decoding='async';
+   if(kind==='hero')img.fetchPriority='high';
+   img.src=s.file;
+  }
+ }
+ let flash;
+ function loaded(kind){
+  const img=images[kind];
+  return !!(img?.naturalWidth&&img.complete!==false);
+ }
+ function draw(c,u,time){
+  const s=sheets[u.kind],img=images[u.kind];
+  if(!loaded(u.kind))return false;
+  const {index,row}=frame(u,time);
+  c.drawImage(img,index*s.width,row*s.height,s.width,s.height,-s.x,-s.y,s.width,s.height);
+  // A small temporary canvas tints opaque pixels without whitening the background.
+  if(u.flash>0){
+   if(!flash){
+    const temp=document.createElement('canvas');temp.width=150;temp.height=100;
+    flash=temp.getContext('2d');
+   }
+   flash.clearRect(0,0,150,100);
+   flash.drawImage(img,index*s.width,row*s.height,s.width,s.height,0,0,s.width,s.height);
+   flash.globalCompositeOperation='source-in';flash.fillStyle='#ffefd7';
+   flash.fillRect(0,0,s.width,s.height);flash.globalCompositeOperation='source-over';
+   c.save();c.globalAlpha*=Math.min(.86,u.flash*7);c.drawImage(flash.canvas,-s.x,-s.y);c.restore();
+  }
+  return true;
+ }
+ return {sheets,frame,draw,loaded};
+})();
+if(typeof module!=='undefined')module.exports=Sprites;

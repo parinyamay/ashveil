@@ -121,7 +121,15 @@ function crystal(x,y,col){
  poly('#fff7cc',x-3,y,x,y-7,x+1,y+3);
  poly('#66354e',x+1,y,x+4,y,x,y+6)
 }
-function npc(kind){
+function npc(kind,near){
+ if(Sprites.loaded(kind)){
+  if(kind==='elara')glow(0,-29,37,'#73eef14d');
+  if(kind==='mordren')glow(26,-16,22,'#ff69289c');
+  if(kind==='nyra')glow(-13,-41,15,'#b15affa0');
+  Sprites.draw(c,{kind,action:near?'greet':'idle'},t);
+  return
+ }
+ // A compact procedural version stays visible during download or a failed image request.
  const spirit=kind==='elara',smith=kind==='mordren';
  const robe=spirit?'#85c7d3':'#725d92',light=spirit?'#f6ffff':'#e9b383',bob=round(sin(t*2.9)*(spirit?2:.65));
  if(smith){
@@ -162,12 +170,12 @@ function npc(kind){
   line(light,-7,-24,2,-15);line(light,2,-15,7,-24);box(1,-16,2,4,bone)
  }
 }
-function prop(o,training){
+function prop(o,training,near){
  const k=o.kind,used=o.used;
  if(used&&['secret','fragment'].includes(k))return;
  c.save();c.translate(round(o.x),-round(o.y));
  if(k==='gate')gate(0,true);
- else if(k==='elara'||k==='nyra'||k==='mordren')npc(k);
+ else if(k==='elara'||k==='nyra'||k==='mordren')npc(k,near);
  else if(k==='beacon'){
   box(-15,-4,30,4,ink);box(-9,-21,18,16,'#522b3a');box(-5,-21,4,16,'#ce8252');
   box(-14,-23,28,6,ink);box(-12,-22,24,2,edge);
@@ -614,7 +622,58 @@ function keeper(u,walk){
  poly(hi,-2,-2,0,-5,2,-2,0,2);if(rage){line('#fffec3',-4,0,0,3);line('#fffec3',0,3,-3,6)}
  c.restore()
 }
+// Keep the earlier procedural characters available while a sheet is loading.
 function unit(u){
+ if(!Sprites.loaded(u.kind))return fallbackUnit(u);
+ const k=u.kind,a=u.action,q=Math.min(1,u.progress||0),hero=k==='hero';
+ const boss=k==='keeper'||k==='boss',dead=a==='dead'||!u.hp;
+ if(dead&&q>=1)return;
+ const scale=k==='boss'?1.72:k==='keeper'?1.65:k==='warden'?1.3:k==='brute'?1.37:k==='knight'?1.13:1;
+ const head=k==='hound'?29:boss?57:k==='mage'?55:49;
+ c.save();c.translate(round(u.x),-round(u.y));c.scale(u.dir*scale,scale);
+ if(u.grounded)box(-12,-1,25,2,'#110811af');
+ if(dead)c.globalAlpha*=1-smooth(q);
+ if(u.enraged){
+  glow(0,-31,45,'#ff4b1c90');
+  for(let j=0;j<14;j++)box(-17+rnd(j)*31,-(t*27+j*7)%53,1,2,'#ffb14a')
+ }
+ if(k==='wraith')glow(0,-24,26,'#69f5de52');
+ if(k==='mage')glow(13,-40,a==='windup'?12+q*13:10,'#d67bffd1');
+ if(u.elite&&!dead){glow(0,-23,30,'#ffb30572');star(-15,-39,5,'#ffe677')}
+ if(hero){
+  const v=pose(u);
+  if(a==='roll')c.globalAlpha*=.78;
+  else if(u.invuln>0&&a!=='riposte'&&floor(t*17)%2)c.globalAlpha*=.55;
+  if(a==='plunge')for(let i=0;i<9;i++)box(-10+i*3,-39-rnd(i)*26,1,5+q*20,'#ffd486a0');
+  if(a==='parry'&&u.elapsed<=Combat.parryWindow){
+   glow(14,-20,27,'#64ebffb3');
+   c.strokeStyle='#bafaff';c.lineWidth=2;c.beginPath();c.arc(-1,-19,24,-1.06,1.06);c.stroke();star(23,-19,5,bone)
+  }
+  if(a==='heal')glow(5,-24,25,'#fcff84a8');
+  c.save();c.beginPath();c.rect(-100,-150,200,151);c.clip();
+  c.translate(v.lean,v.crouch);trail(v);
+  if(u.weapon==='twins')trail(v,true);
+  c.restore()
+ }else if(a==='attack'&&q<.22&&!['arrow','mend','cast','poison','eruption','resonance','debris','wave'].includes(u.move)){
+  const thrust=u.move==='lunge'||u.move==='charge';
+  trail({arc:1-q/.22,hx:10,hy:-18,angle:thrust?0:.32,len:k==='hound'?17:boss?32:27,reversed:u.move==='follow',trail:thrust?'thrust':'cut'})
+ }
+ Sprites.draw(c,u,t);
+ if(u.training){box(-6,-27,10,3,'#2aacb5');box(-4,-27,4,1,bone)}
+ if(a==='stagger'){
+  for(let i=0;i<3;i++){const r=t*5+2*PI*i/3;star(cos(r)*10,-head+sin(r)*3,3,'#ffea8d')}
+  box(-12,-head-8,24,2,ink);box(-12,-head-8,24*(1-q),2,'#77f6ff')
+ }
+ if(a==='windup'&&u.move!=='mend'){
+  c.save();if(k==='mage'||k==='acolyte'||k==='warden')c.translate(0,-7);signal(u);c.restore()
+ }
+ c.restore();
+ if(!hero&&!boss&&!dead&&u.hp<u.maxHp){
+  const barY=-u.y-round((head-3)*scale);
+  box(u.x-12,barY,25,3,ink);box(u.x-11,barY+1,23*u.hp/u.maxHp,1,'#ff653c')
+ }
+}
+function fallbackUnit(u){
  const hero=u.kind==='hero',boss=u.kind==='boss',brute=u.kind==='brute',a=u.action,q=Math.min(1,u.progress||0),wind=a==='windup',atk=a==='attack'||a==='heavy',roll=a==='roll',run=a==='run',dead=a==='dead'||u.hp<=0;
  if(dead&&q>=1)return;
  let scale=boss?1.86:u.kind==='keeper'?1.74:u.kind==='warden'?1.39:u.kind==='knight'?1.15:brute?1.28:1, walk=run?round(sin(t*15)*5):1;
@@ -872,7 +931,7 @@ function frame(s,dt){
  if(theme)Scenery.draw(c,s,W,H,ground,camera,t);else scenery(s);
  c.save();c.translate(-round(camera)+round(sin(t*171)*shock),ground+round(lift)+round(cos(t*187)*shock));shock*=.81;
  if(!hub&&!s.node.boss)gate(s.exitX,World.open(s));
- for(const o of s.objects||[])if(o.x>camera-65&&o.x<camera+W+65)prop(o,s.training);
+ for(const o of s.objects||[])if(o.x>camera-65&&o.x<camera+W+65)prop(o,s.training,Math.abs(o.x-p.x)<62);
  if(!terrain)terrain=buildTerrain(s,theme);
  c.drawImage(terrain,0,-ground);
  for(const a of s.hazards||[])if(a.x<=camera+W&&a.x+a.w>=camera)hazard(a);

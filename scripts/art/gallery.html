@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ASHVEIL · Sprite folio</title>
+<style>
+:root{color-scheme:dark;--ash:#d9c4b5;--gold:#f4c38d;--edge:#624137;--ink:#100d16}
+*{box-sizing:border-box}
+body{background:radial-gradient(ellipse at 67% 24%,#33171b,transparent 55%),var(--ink);color:#ffebcf;font:15px/1.5 system-ui,Thonburi,sans-serif;margin:0;min-height:100vh}
+main{width:min(1180px,94%);margin:auto;padding:4vh 0 6vh}
+header,.tools,footer,.head{display:flex;align-items:center;gap:16px;justify-content:space-between}
+header{border-bottom:1px solid var(--edge);padding:0 0 14px}
+.brand{font:26px Georgia,serif;letter-spacing:.27em;color:#ffdfac;display:flex;align-items:center;gap:14px}
+.brand i{display:block;width:28px;aspect-ratio:1;background:radial-gradient(circle at 65% 30%,#30161f 55%,#ffdb84 58%,#ff7834 75%);box-shadow:0 0 18px #b53723;border:1px solid #ffa96e;border-radius:50%}
+small,.eyebrow{font:12px ui-monospace,monospace;color:#d49d73;letter-spacing:.14em;text-transform:uppercase}
+h1,h2{font-family:Georgia,serif;font-weight:normal;line-height:1.1}
+h1{font-size:clamp(32px,4vw,54px);margin:24px 0 8px}h2{margin:4px 0;font-size:clamp(24px,3vw,38px)}
+p{margin:4px 0;color:var(--ash)}
+.layout{display:grid;grid-template-columns:43% 1fr;gap:4%;margin:30px 0}
+#roster{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;align-self:start}
+button,select,a{background:#211721;border:1px solid #634235;padding:.55em .8em;color:#f4d7b6;font:inherit;cursor:pointer;text-decoration:none}
+button:hover,button:focus-visible,a:hover,select:focus{border-color:var(--gold);color:white}
+#roster button{position:relative;display:flex;flex-direction:column;justify-content:space-between;align-items:center;min-width:0;padding:0 0 8px;gap:2px;background:linear-gradient(155deg,#2d202a,#19151e);font:14px Georgia,serif;text-align:center}
+#roster button[aria-pressed=true]{background:radial-gradient(ellipse at 50% 70%,#723128,#32171d);border-color:var(--gold);box-shadow:inset 0 0 0 3px #251017}
+#roster canvas{width:100%;height:auto}
+canvas{display:block;image-rendering:pixelated}
+section{min-width:0}
+#stage{width:100%;aspect-ratio:1.9;margin:16px 0 15px;background:radial-gradient(ellipse at 50% 72%,#54333a,#201621 67%,#140f19);border-block:1px solid #89583c}
+.tools{justify-content:start;gap:8px;flex-wrap:wrap}
+.tools button{min-width:48px}select{flex:1;max-width:100%;min-width:140px}#play{width:84px}
+#speed{flex:0 0 88px;min-width:0}input{width:100%;accent-color:#e89752;margin:20px 0 8px}
+footer{border-top:1px solid var(--edge);padding-top:12px;flex-wrap:wrap;color:#d4b7a9}
+#meta{font:13px ui-monospace,monospace;color:#c69d85}.head a{white-space:nowrap}
+@media(max-width:880px){.layout{grid-template-columns:1fr;gap:22px}section{grid-row:1}#roster{grid-template-columns:repeat(4,1fr)}#roster canvas{width:min(100%,124px)}main{max-width:670px}#roster button{font-size:13px}header small{display:none}.tools select:first-child{flex-basis:100%}#speed{margin-left:auto}.head a{font-size:13px}#meta{line-height:1.75}}
+</style>
+<main>
+<header><div class="brand"><i></i>ASHVEIL</div><small>The Shattered Kingdom　 /　 Chapter I</small></header>
+<h1>Character in Motion</h1>
+<p>เลือกตัวละครและท่าที่ต้องการดู กดหยุดแล้วเลื่อนแถบเพื่อดูทีละเฟรม</p>
+<div class="layout">
+<div id="roster" aria-label="เลือกตัวละคร"></div>
+<section>
+<div class="head"><div><span class="eyebrow" id="category"></span><h2 id="name"></h2></div><a id="sheet">ดาวน์โหลด PNG</a></div>
+<canvas id="stage" width="190" height="100" aria-label="ภาพเคลื่อนไหวตัวละคร"></canvas>
+<div class="tools">
+<select id="motion" aria-label="เลือกท่า"></select><button id="play">หยุด</button>
+<button id="prev" aria-label="เฟรมก่อนหน้า">◀</button><button id="next" aria-label="เฟรมถัดไป">▶</button>
+<select id="speed" aria-label="ความเร็ว"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+</div>
+<input aria-label="เฟรม" id="timeline" type="range" min="0" value="0">
+<div id="meta"></div>
+</section></div>
+<footer><span>16 ตัวละคร　·　@ROWS@ ชุดแอนิเมชัน　·　@FRAMES@ เฟรม</span><a href="https://parinyamay.github.io/ashveil/">เล่น ASHVEIL ↗</a></footer>
+</main>
+<script>
+const sheets=@SHEETS@;
+const sources=@SOURCES@;
+const names={hero:'Kael',elara:'Elara',mordren:'Mordren',nyra:'Sister Nyra',guard:'Guard',hound:'Hound',brute:'Brute',archer:'Hollow Archer',knight:'Shield Knight',mage:'Mage',cultist:'Rotting Cultist',warden:'Grave Warden',wraith:'Wraith',acolyte:'Bell Acolyte',keeper:'The Bell Keeper',boss:'Veyr, the Crownless'};
+const labels={idle:'ยืนพัก',run:'วิ่ง',jump:'กระโดด',fall:'ตกลง',attack:'โจมตี',heavy:'โจมตีหนัก',parry:'ปัดป้อง',riposte:'สวนกลับ',plunge:'ทุบกลางอากาศ',land:'ลงพื้น',roll:'กลิ้งหลบ',hurt:'ถูกโจมตี',heal:'ดื่มยา',dead:'ล้มลง',stagger:'เสียหลัก',greet:'ทักทาย',sword:'ดาบใหญ่',spear:'หอก',hammer:'ค้อนศึก',twins:'ดาบคู่',windup:'ง้าง',slash:'ฟัน',lunge:'พุ่ง',slam:'ทุบพื้น',arrow:'ยิงธนู',cast:'ร่ายเวท',poison:'พิษ',mend:'รักษา',leap:'กระโจน',combo:'ฟันคู่',follow:'ฟันย้อน',eruption:'เสาเพลิง',swing:'เหวี่ยงระฆัง',delayed:'หน่วงจังหวะ',charge:'พุ่งกระแทก',wave:'คลื่นเสียง',double:'ทุบคู่',repeat:'ทุบซ้ำ',debris:'หินถล่ม',resonance:'เสียงสะท้อน',II:'เฟส 2'};
+const $=id=>document.getElementById(id),stage=$('stage').getContext('2d'),images={},thumbs={};
+let kind='hero',row=0,position=0,playing=true,prevTime=performance.now();
+function choose(id){
+ kind=id;row=0;position=0;
+ const s=sheets[id],num=Object.keys(names).indexOf(id);
+ $('name').textContent=names[id];
+ $('category').textContent=String(num+1).padStart(2,'0')+' / '+(num===0?'Kael':num<4?'The Last Ember':num<9?'The Fallen':num<14?'The Cursed':'Lords of the Eclipse');
+ $('motion').replaceChildren(...s.rows.map((name,i)=>new Option(name.split('-').map(k=>labels[k]||k).join(' · '),i)));
+ $('sheet').href=images[id].src;$('sheet').download=s.file;
+ $('timeline').max=s.count-1;
+ for(const k in thumbs)thumbs[k].canvas.parentElement.setAttribute('aria-pressed',k===id);
+}
+for(const [id,label] of Object.entries(names)){
+ const img=images[id]=new Image();img.src=sources[id]||sheets[id].file;
+ const button=document.createElement('button'),tile=document.createElement('canvas');
+ tile.width=90;tile.height=66;
+ thumbs[id]=tile.getContext('2d');button.append(tile,document.createTextNode(label));
+ button.onclick=()=>choose(id);$('roster').append(button);
+}
+function paint(ctx,id,r,i,x,y){
+ const s=sheets[id],img=images[id];
+ if(img.naturalWidth)ctx.drawImage(img,s.width*i,s.height*r,s.width,s.height,x-s.x,y-s.y,s.width,s.height);
+}
+function toggle(v){playing=v;$('play').textContent=v?'หยุด':'เล่น'}
+function scrub(v){toggle(false);const n=sheets[kind].count;position=(v+n)%n}
+$('motion').onchange=e=>{row=Number(e.target.value);position=0;toggle(true)};
+$('play').onclick=()=>toggle(!playing);
+$('prev').onclick=()=>scrub(Math.floor(position)-1);
+$('next').onclick=()=>scrub(Math.floor(position)+1);
+$('timeline').oninput=e=>scrub(+e.target.value);
+function frame(now){
+ const s=sheets[kind],dt=Math.min(100,now-prevTime);prevTime=now;
+ const track=s.rows[row],period=track==='greet'?2400:s.rows.includes('greet')?3200:track.endsWith('idle')?1600:track.endsWith('run')?480:1050;
+ if(playing)position=(position+dt*Number($('speed').value)*s.count/period)%s.count;
+ const f=Math.floor(position);
+ for(const [k,ctx] of Object.entries(thumbs)){
+  ctx.clearRect(0,0,90,66);paint(ctx,k,0,Math.floor(now/(sheets[k].rows.includes('greet')?3200:1600)*sheets[k].count)%sheets[k].count,43,56);
+ }
+ stage.clearRect(0,0,190,100);
+ stage.fillStyle='#20121c';stage.fillRect(0,80,190,20);
+ for(let i=0;i<190;i+=12){stage.fillStyle='#9d6952';stage.fillRect(i,80,11,1);stage.fillStyle='#4b2830';stage.fillRect(i,81,11,3)}
+ for(let j=0;j<38;j++){stage.fillStyle=j%3?'#ab5b37':'#ffa761';stage.fillRect((j*23+Math.floor(now/280+j))%190,79-(j*19+Math.floor(now/(100+j*5)))%79,1,1)}
+ stage.fillStyle='#0f0b13';stage.fillRect(73,79,33,1);
+ paint(stage,kind,row,f,88,80);$('timeline').value=f;
+ $('meta').textContent=track+'　 /　 '+(f+1)+' of '+s.count+'　 /　 '+s.width+' × '+s.height+' px';
+ requestAnimationFrame(frame)
+}
+choose('hero');requestAnimationFrame(frame)
+</script>
+</html>

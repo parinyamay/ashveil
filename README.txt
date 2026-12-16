@@ -86,3 +86,21 @@ It does not measure human play time or device performance.
 
 GitHub Pages publishes ashveil/dist after the Node tests and the offline build pass.
 Play at https://parinyamay.github.io/ashveil/
+
+ภาพตัวละครและแอนิเมชัน
+เปิด https://parinyamay.github.io/ashveil/sprites.html เพื่อดูตัวละครทั้ง 16 ตัว
+คลังภาพใช้สไปรต์ชุดเดียวกับเกม เลือกท่าหรือเฟส แล้วกดหยุดเพื่อดูทีละเฟรม
+ดาวน์โหลดภาพ PNG และพิกัดเฟรมจาก https://parinyamay.github.io/ashveil/ASHVEIL-sprites.zip
+เกมเล่นได้จากไฟล์ที่อยู่ใน ashveil/dist โดยไม่ต้องติดตั้งไลบรารีเพิ่ม
+
+Sprite production
+ashveil/dist/sprites.js defines the sheet layout, local foot pivots and animation selection.
+The game uses the atlas once it loads, with the earlier canvas actors as a fallback.
+scripts/art/figures.cjs draws armour, weapons and the hound.
+scripts/art/spirits.cjs draws the inhabitants of the Last Ember and robed enemies.
+For art changes only, install pngjs 7 in your local development environment.
+npm install --no-save --no-package-lock pngjs@7.0.0
+node scripts/art/build.cjs
+node scripts/art/check.cjs
+Run python3 scripts/art/package.py to export the preview and sprite kit.
+The ZIP includes a standalone viewer, RGBA files, manifest.json and sprites.js.
