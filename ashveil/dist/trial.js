@@ -1,8 +1,8 @@
 const Trial=(()=>{
  'use strict';
- const key='ashveil.trial.4.2',rooms=['ramparts','cloister','bridge','throne'];
+ const key='ashveil.trial.4.3',rooms=['ramparts','cloister','bridge','throne'];
  const unlocked=p=>p.wins>0||p.lore.includes('core');
- const rank=t=>t<150000?'SS':t<210000?'S':t<300000?'A':t<420000?'B':'C';
+ const rank=t=>t<180000?'SS':t<240000?'S':t<300000?'A':t<420000?'B':'C';
  const fmt=t=>t==null?'—':String(Math.floor(t/60000)).padStart(2,'0')+':'+String(Math.floor(t/1000)%60).padStart(2,'0')+'.'+String(Math.floor(t%1000)).padStart(3,'0');
  function load(store){
   const empty={seen:false,attempts:0,wins:0,deaths:0,bests:[],history:[],awards:[]};
@@ -40,7 +40,7 @@ const Trial=(()=>{
   if(!d.pb||total<d.pb.total)d.pb=entry;
   if(!s.damageTaken)d.clean=Math.min(total,d.clean??Infinity);
   if(!s.used)d.dry=Math.min(total,d.dry??Infinity);
-  [true,total<300000,total<210000,!s.damageTaken,!s.used,total<150000].forEach((yes,i)=>{
+  [true,total<300000,total<240000,!s.damageTaken,!s.used,total<180000].forEach((yes,i)=>{
    if(yes&&!d.awards.includes(i)){r.newAwards.push(i);d.awards.push(i)}
   });
  }

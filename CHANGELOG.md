@@ -1,5 +1,27 @@
 # ASHVEIL · Patch Notes
 
+## v4.3 · Combat Balance & Dynamic Atmosphere
+
+[เล่นเกม](https://parinyamay.github.io/ashveil/) · [HTML ออฟไลน์](https://parinyamay.github.io/ashveil/ASHVEIL-v4.3.html) · [ผลก่อนและหลัง](docs/balance-v4.3.md)
+
+| อาวุธ | เบา ดาเมจ / แรง | หนัก ดาเมจ / แรง | แรงที่ใช้ต่อท่าหนัก 1–3 |
+|---|---|---|---|
+| ดาบใหญ่ | 26 / 18 | 55 / 34 | 34, 22, 15 |
+| หอก | 23 / 17 | 48 / 31 | 31, 20, 14 |
+| ค้อน | 36 / 27 | 76 / 47 | 47, 31, 21 |
+| ดาบคู่ | 16 / 11 | 36 / 23 | 23, 15, 10 |
+
+- หอกได้โบนัส 15% ในช่วงปลาย 26% ของระยะ ค้อนหนักทะลุโล่ ดาบคู่โจมตีด้านหลังแรงขึ้น 18% และกลิ้งได้หลังผ่าน 80% ของท่า ดาบใหญ่ชะงักศัตรูได้นานขึ้น
+- คงโบนัสปิดชุดเบา 15% และหนัก 25% ค้อนใช้รวม 99 ก่อนคิดการฟื้นแรง ฟื้นแรงพื้นฐาน 30 ต่อวินาที ยาฟื้น 45
+- ลดการโจมตีซ้อน ปรับท่าง้าง Hound และระยะลอย Wraith เพิ่มช่วงพักท่าหนักและท่า Elite เพิ่ม HP บอสเพื่อให้เห็นการเปลี่ยนเฟสและอ่านท่าได้หลายรอบ
+- ออร่าฟ้า แดง ทอง พร้อมรูปทรงและเสียงเตือน ปรับได้ในตั้งค่า เพลงเพิ่มชั้นตามสถานการณ์และลดเสียงช่วงเตือน
+- Trial ใช้กติกาใหม่แยกจาก PB เดิม นับเวลาหยุดภาพขณะปะทะ ปรับ SS ต่ำกว่า 3 นาที และ S ต่ำกว่า 4 นาที เพราะบอสใช้เวลานานขึ้น คง A ต่ำกว่า 5 นาที B ต่ำกว่า 7 นาที
+- ปรับดาบคู่จากค่าทดลอง 15/34 เป็น 16/36 เพื่อลดช่องว่างเวลา Trial ลดความเสียหาย Warden และ Wraith และชะลอการยิงซ้อนในคุกหลังพบว่าผู้เล่นจำลองหมดแรงขณะถูกโจมตีต่อเนื่อง
+
+### English summary
+
+New weapon traits, discounted heavy chains and staggered enemy attacks. The 200 ms parry window now has visual and audio cues. Combat music follows threat level, with independent audio and accessibility controls. Trial v4.3 keeps the previous PB visible and uses separate records with revised rank times. Ring and Fan controls remain available.
+
 ## v4.2.1 · Mobile controls
 
 - ใช้จอยซ้ายเดินซ้ายขวา พร้อมกดโจมตีด้วยนิ้วขวาได้ ยกนิ้วแล้วจอยคืนกลาง

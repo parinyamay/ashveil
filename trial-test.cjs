@@ -25,7 +25,7 @@ test('last resolve requires strictly less than 30 percent HP',()=>{
   const s=race();s.boons=['resolve'];s.player.hp=hp;s.enemies=[C.enemy('guard',90)];
   const before=s.enemies[0].hp;
   for(let i=0;i<15;i++)C.step(s,1/60,{attack:i===0});
-  assert.equal(before-s.enemies[0].hp,hp===29?32:24)
+  assert.equal(before-s.enemies[0].hp,hp===29?35:26)
  }
 });
 test('clock discards forced waits, includes choice and freezes on victory',()=>{
@@ -34,7 +34,7 @@ test('clock discards forced waits, includes choice and freezes on victory',()=>{
  T.record(T.load(),r,race(),'won',9000.5);
  assert.deepEqual(r.splits,[2000,3100,4100,5001]);assert.equal(T.segment(r.splits,3),901);
  assert.equal(T.fmt(T.time(r,90000)),'00:05.001');
- assert.deepEqual([149999,150000,210000,300000,420000].map(T.rank),['SS','S','A','B','C']);
+ assert.deepEqual([179999,180000,240000,300000,420000].map(T.rank),['SS','S','A','B','C']);
 });
 test('practice cannot change ranked counters, splits, previous, medals or PB',()=>{
  const d=T.load(),r=T.create();T.resume(r,100);T.stop(r,200,true);T.resume(r,500);

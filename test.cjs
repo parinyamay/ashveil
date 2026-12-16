@@ -83,7 +83,7 @@ test('healing is delayed, costs a flask, and is denied at full health', () => {
   play(s,5,{heal:true});
   assert.equal(p.hp,40);
   play(s,50);
-  assert.equal(p.hp,88);
+  assert.equal(p.hp,85);
   assert.equal(p.flasks,1);
 });
 test('lethal damage ends the run and freezes combat', () => {
@@ -188,7 +188,7 @@ test('each blessing applies its stated effect and travel replenishes one flask',
     s.enemies[0].hp=1;
     s.enemies[0].x=s.player.x+32;
     const hit=play(s,28,{heavy:true}).find(event=>event.type==='hit');
-    assert.equal(hit.value,id==='fury'?65:52);
+    assert.equal(hit.value,id==='fury'?69:55);
     assert.equal(s.player.hp,id==='blood'?53:45);
   }
 });
@@ -368,7 +368,7 @@ test('counter is manual, expires if unused, and requires proximity', () => {
   assert.equal(Combat.counterTarget(s),s.enemies[0]);
   play(s,92);
   assert.equal(s.criticals,0);
-  assert.equal(s.enemies[0].hp,46);
+  assert.equal(s.enemies[0].hp,55);
   assert.equal(Combat.counterTarget(s),null);
 });
 test('last-frame manual counter consumes stagger once, auto-faces and cannot splash', () => {
@@ -388,14 +388,14 @@ test('last-frame manual counter consumes stagger once, auto-faces and cannot spl
     assert.equal(Combat.counterTarget(s),null);
     play(s,12);
     assert(p.x>x);
-    assert.equal(e.hp,46);
+    assert.equal(e.hp,55);
     const events=play(s,35,{attack:true});
     assert.equal(s.criticals,1);
     assert.equal(s.kills,1);
-    assert.equal(bystander.hp,46);
+    assert.equal(bystander.hp,55);
     assert.equal(p.hp,78);
     assert.equal(events.filter(ev=>ev.type==='hit').length,0);
-    assert.deepEqual(events.filter(ev=>ev.type==='critical').map(ev=>ev.value),[46]);
+    assert.deepEqual(events.filter(ev=>ev.type==='critical').map(ev=>ev.value),[55]);
   }
 });
 function arena(enraged=false) {
@@ -497,7 +497,7 @@ test('a parry receives melee on its first frame but not a bolt or area slam', ()
   s.projectiles.push({x:s.player.x,y:17,vx:-155,vy:0,life:1});
   play(s,1,{parry:true});
   assert.equal(s.parries,0);
-  assert.equal(s.player.hp,86);
+  assert.equal(s.player.hp,83);
 });
 test('a lethal counter wins at its impact frame, without a second strike or hit event', () => {
   const s=bossMove('slash'), e=s.enemies[0];

@@ -341,8 +341,29 @@ function trail(v,secondary=false){
 function star(x,y,r,color){
  poly(color,x,y-r,x+1,y-1,x+r*.75,y,x+1,y+1,x,y+r,x-1,y+1,x-r*.75,y,x-1,y-1)
 }
+let player;
+function aura(u){
+ if(prefs.telegraph===1||!u.hp)return;
+ const gold=u.action==='stagger';
+ if(!gold&&(u.action!=='windup'||u.move==='mend'))return;
+ const open=Combat.canParry(u),eta=Combat.impactIn(u,player);
+ const ready=!gold&&eta<=Combat.parryWindow+1e-8;
+ const flare=ready&&u.warningAt!=null&&u.elapsed-u.warningAt<.065&&!prefs.reduceFlash;
+ const base=gold?'#ffd161':open?(prefs.colorblind?'#50baff':'#42efff'):(prefs.colorblind?'#ff852d':'#fa294e');
+ const opacity=(gold?.91:ready?1:.4+.55*u.progress)*prefs.aura/100;
+ c.save();c.globalAlpha*=opacity;
+ const x=gold?0:u.kind==='hound'?12:9,y=u.kind==='hound'?-14:-24;
+ glow(x,y,ready?26:16,base+'9a');
+ if(!gold&&!open)for(let j=0;j<7;j++){
+  const r=(1-u.progress)*21+4;
+  box(x+r*cos(j*3+t*4),y+r*sin(j*3+t*4),1,2,base)
+ }
+
+ c.restore();
+ return {opacity,width:ready&&!prefs.reduceFlash?2:1,color:flare&&open?'#eeffff':base}
+}
 function signal(u){
- const open=Combat.canParry(u),ready=open&&(u.duration-u.elapsed<=Combat.parryWindow);
+ const open=Combat.canParry(u),ready=open&&Combat.impactIn(u,player)<=Combat.parryWindow+1e-8;
  const h=u.kind==='hound'?34:u.kind==='keeper'?58:u.kind==='boss'?56:54;
  if(u.move==='leap'&&u.y>10)return;
  const col=ready?'#fffbd6':open?'#68efff':'#ff4d24';
@@ -350,7 +371,7 @@ function signal(u){
  if(open){
   poly(col,-6,-h-4,0,-h-7,6,-h-4,5,-h+2,0,-h+7,-5,-h+2);
   poly('#153343',-4,-h-3,0,-h-5,4,-h-3,3,-h+1,0,-h+5,-3,-h+1);
-  if(ready){star(0,-h,8,bone);box(-15,-h,8,1,bone);box(8,-h,8,1,bone)}
+  if(ready&&!prefs.reduceFlash&&u.warningAt!=null&&u.elapsed-u.warningAt<.065){star(0,-h,8,bone);box(-15,-h,8,1,bone);box(8,-h,8,1,bone)}
   else box(-1,-h-2,2,5,col)
  }else{
   poly(col,0,-h-7,6,-h,0,-h+7,-6,-h);box(-1,-h-4,2,5,bone);box(-1,-h+2,2,2,bone)
@@ -659,11 +680,11 @@ function unit(u){
   const thrust=u.move==='lunge'||u.move==='charge';
   trail({arc:1-q/.22,hx:10,hy:-18,angle:thrust?0:.32,len:k==='hound'?17:boss?32:27,reversed:u.move==='follow',trail:thrust?'thrust':'cut'})
  }
- Sprites.draw(c,u,t);
+ Sprites.draw(c,u,t,hero?null:aura(u));
  if(u.training){box(-6,-27,10,3,'#2aacb5');box(-4,-27,4,1,bone)}
  if(a==='stagger'){
   for(let i=0;i<3;i++){const r=t*5+2*PI*i/3;star(cos(r)*10,-head+sin(r)*3,3,'#ffea8d')}
-  box(-12,-head-8,24,2,ink);box(-12,-head-8,24*(1-q),2,'#77f6ff')
+  box(-12,-head-8,24,2,ink);box(-12,-head-8,24*(1-q),2,'#ffd161')
  }
  if(a==='windup'&&u.move!=='mend'){
   c.save();if(k==='mage'||k==='acolyte'||k==='warden')c.translate(0,-7);signal(u);c.restore()
@@ -689,7 +710,7 @@ function fallbackUnit(u){
   for(let i=0;i<3;i++){
     const a=t*5+2*PI*i/3;star(cos(a)*10,-h+sin(a)*3,3,'#ffea8d')
   }
-  box(-12,-h-8,24,2,ink);box(-12,-h-8,24*(1-q),2,'#77f6ff');
+  box(-12,-h-8,24,2,ink);box(-12,-h-8,24*(1-q),2,'#ffd161');
   c.rotate(.31);c.scale(1,.77)
  }
  if(boss&&wind&&u.move==='leap'&&q<.24)c.scale(1,1-.25*sin(q/.24*PI));
@@ -833,7 +854,7 @@ function effects(events,shake){
  }
  let hit=['hit','hurt','kill'].includes(e.type),heal=e.type==='heal';
  if(!hit&&!heal&&!['jump','roll','phase2'].includes(e.type))continue;
- if(shake&&hit)shock=e.type==='hurt'?4:2;
+ if(shake&&hit)shock=Math.min(5,Math.max(shock,e.type==='hurt'?4:({twins:1,spear:1.5,sword:2,hammer:3.5})[player?.weapon]||2));
  const n=hit?18:heal?22:9;
  for(let i=0;i<n;i++)fx.push({x:e.x,y:e.y+(hit?13:1),vx:(Math.random()-.5)*(hit?116:50),vy:Math.random()*80,life:.2+Math.random()*.34,col:heal?'#fff59b':hit?(i%3?'#ff923c':bone):'#c09787'});
  if(hit&&Number(e.value)>0)fx.push({x:e.x,y:e.y+35,vx:0,vy:25,life:.6,col:e.type==='hurt'?'#ff7759':bone,text:String(e.value)})
@@ -902,6 +923,7 @@ function telegraph(e){
  if(charge)for(let u=0;u<Math.abs(e.fromX-e.aimX);u+=8){
   const pos=e.fromX+e.dir*u;box(pos,-3,4,2,'#6ce7ff');box(pos,-6,1,2,'#a6f8ff')
  }
+ if(!prefs.telegraph)return;
  box(x,-e.y-2,range,2,'#163446');box(e.dir===1?x:origin-range*q,-e.y-2,range*q,2,'#8cf6ff')
 }
 // Platforms are immutable for a room. Cache mortar, grass and platform
@@ -920,6 +942,8 @@ function buildTerrain(s,theme){
  c=previous;return image
 }
 function frame(s,dt){
+ player=s.player;
+ if(fx.length>240)fx.splice(0,fx.length-240);
  if(!cv.width||Math.abs(cv.clientWidth/cv.clientHeight-W/H)>.02)resize();
  const hub=s.node.biome==='hub',theme=s.mode==='story'&&Scenery.themes[s.node.biome];
  t=hub?t+dt:s.time;surfaces=s.platforms;const p=s.player;
@@ -938,6 +962,10 @@ function frame(s,dt){
  for(const a of s.hazards||[])if(a.x<=camera+W&&a.x+a.w>=camera)hazard(a);
  for(const e of s.enemies){
  telegraph(e);
+ if(e.action==='windup'&&(e.x<camera||e.x>camera+W)){
+  const side=e.x<camera?-1:1,x=side<0?6:W-6,y=-Math.min(ground*.58,e.y+30);
+  poly(Combat.canParry(e)?'#7afaff':'#ff633c',x,y,x-side*9,y-6,x-side*9,y+6)
+ }
  if(e.x>camera-100&&e.x<camera+W+100){if(e.ambush&&!e.alerted){box(e.x-5,-10,3,1,red);box(e.x+1,-10,3,1,red)}else unit(e)}
  }
  for(const b of s.projectiles)projectile(b);

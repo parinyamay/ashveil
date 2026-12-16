@@ -49,7 +49,7 @@ const Sprites=(()=>{
   }
   if(hero&&(a==='attack'||a==='heavy')&&u.combo>1)name=a+u.combo;
   if(hero&&motions.includes(name))name=u.weapon+'-'+name;
-  if(!hero&&(a==='attack'||a==='windup'))name=u.move+'-'+a;
+  if(!hero&&(a==='attack'||a==='windup'))name=(u.kind==='knight'&&u.move==='lunge'?'slash':u.move)+'-'+a;
   if(u.enraged&&(u.kind==='boss'||u.kind==='keeper'))name='II-'+name;
   let row=s.rows.indexOf(name);
   if(row<0)row=0;
@@ -70,7 +70,27 @@ const Sprites=(()=>{
   const img=images[kind];
   return !!(img?.naturalWidth&&img.complete!==false);
  }
- function draw(c,u,time){
+ // Cache only the current working set, including palette and rim width.
+ const rims=new Map();
+ function outline(c,s,img,index,row,style){
+  const {color,width,opacity}=style,key=[s.file,index,row,color,width].join('/');
+  let mask=rims.get(key);
+  if(!mask){
+   mask=document.createElement('canvas');mask.width=s.width+4;mask.height=s.height+4;
+   const ctx=mask.getContext('2d');
+   for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1],[-1,1],[1,1],[1,-1],[-1,-1]]){
+    ctx.drawImage(img,index*s.width,row*s.height,s.width,s.height,2+dx*width,2+dy*width,s.width,s.height)
+   }
+   ctx.globalCompositeOperation='source-in';
+   const gradient=ctx.createLinearGradient(s.x,s.y-8,s.x+26,s.y-42);
+   gradient.addColorStop(0,color);gradient.addColorStop(.72,color);gradient.addColorStop(1,'#fff1ce');
+   ctx.fillStyle=gradient;ctx.fillRect(0,0,mask.width,mask.height);
+   if(rims.size>=112)rims.delete(rims.keys().next().value);
+   rims.set(key,mask)
+  }
+  c.save();c.globalAlpha*=opacity;c.drawImage(mask,-s.x-2,-s.y-2);c.restore()
+ }
+ function draw(c,u,time,rim){
   // Sample at game time instead of quantizing the long hammer swing to
   // the gallery's 26 poses. The sheet remains usable on its own.
   if(u.kind==='hero' && (u.action==='attack'||u.action==='heavy') && typeof Kael!=='undefined'){
@@ -80,6 +100,7 @@ const Sprites=(()=>{
   const s=sheets[u.kind],img=images[u.kind];
   if(!loaded(u.kind))return false;
   const {index,row}=frame(u,time);
+  if(rim)outline(c,s,img,index,row,rim);
   c.drawImage(img,index*s.width,row*s.height,s.width,s.height,-s.x,-s.y,s.width,s.height);
   // A small temporary canvas tints opaque pixels without whitening the background.
   if(u.flash>0){

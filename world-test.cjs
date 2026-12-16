@@ -98,7 +98,7 @@ test('high beacons unlock their gate independently of remaining enemies',()=>{
 test('the shrine grants permanent upgrades, unlocks and the core boon persists after reload',()=>{
  const p=World.profile({shards:300});
  for(const key of ['breath','regen','potion','letter','grace'])assert.ok(World.buy(p,key));
- const s=story(42,p);assert.equal(s.player.maxStamina,107);assert.equal(s.healAmount,53);assert.equal(s.regenMult,1.08);
+ const s=story(42,p);assert.equal(s.player.maxStamina,107);assert.equal(s.healAmount,50);assert.equal(s.regenMult,1.08);
  assert.ok(p.lore.includes('letter'));
  s.phase='won';World.settle(s);
  const t=story(43,World.profile(JSON.parse(JSON.stringify(p))));

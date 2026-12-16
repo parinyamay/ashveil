@@ -39,6 +39,8 @@ const Score = (() => {
     em=[40,52,55,62], am=[33,48,52,57], gm9=[31,53,58,69],
     dim=[37,49,55,58], major=[38,50,54,57];
   const chapter={
+    bridge:[[open,50,57,62,65,64,62],[eb,63,58,0,67,65,63],[g,55,62,67,70,69,67],[a,64,61,57,0,61,64],
+      [d,69,65,64,62,0,57],[bb,58,62,65,70,69,65],[dim,64,67,70,73,0,70],[sus,69,64,62,61,0,57]],
     intro:[[open,69,0,0,65,64,62],[bb,62,0,0,-1],[eb,63,0,0,67],[sus,64,0,0,62,61],
       [d,57,0,0,62],[g,58,0,0,55],[dim,52,0,0,55],[a,61,0,0,-1]],
     hub:[[dm9,69,0,65,64,0,62],[bb,62,0,0,-1,65],[f,60,0,0,65,0,69],[c,67,0,0,-1,64],
@@ -58,8 +60,19 @@ const Score = (() => {
     memory:[[bb,69,0,0,65,64,62],[f,60,0,0,65],[g,62,0,0,67,0,70],[c,72,0,0,-1],
       [bb,74,0,0,69],[sus,64,0,0,62],[major,66,0,0,69],[open,62,0,0,-1]]
   };
-  const steps={home:.35,explore:.292,boss:.225,enraged:.195,pause:.41,victory:.34,death:.43,
-    intro:.43,hub:.393,ramparts:.274,woods:.327,gaol:.372,cloister:.344,keeper:.238,resonance:.19,memory:.397};
+  const steps={home:.35,explore:.292,boss:.225,enraged:.195,pause:.41,victory:.34,death:.59,bridge:.295,
+    intro:.43,hub:.50,ramparts:.39,woods:.43,gaol:.445,cloister:.41,keeper:.238,resonance:.19,memory:.397};
+  // Escalate immediately. Hold a cleared phrase for four seconds before resolving.
+  function mood(s){
+    if(!s||!s.room)return 0;
+    if(s.node.boss)return s.enemies[0]?.enraged?4:3;
+    let n=0;
+    for(const e of s.enemies){
+      if(!e.hp||!e.alerted)continue;
+      n=Math.max(n,e.elite?3:['windup','attack','stagger','hurt'].includes(e.action)||Math.abs(e.x-s.player.x)<95?2:1)
+    }
+    return n;
+  }
   function create(ctx, destination, effects=destination) {
     function gain(dest, value) {
       const g = ctx.createGain();
@@ -68,7 +81,28 @@ const Score = (() => {
       return g;
     }
     const master = gain(destination, 0);
-    const mix = gain(master, 1);
+    const mix = gain(master, 1),airBus=gain(destination,0),pulse=gain(mix,0);
+    let heat=0,pending=0,lastThreat=-10,airLevel=0,duckUntil=0;
+    function duck(){duckUntil=ctx.currentTime+.32}
+    function layers(t,rows){
+      const beat=tick%6,bar=Math.floor(tick/6)%rows.length;
+      if(!beat&&heat!==pending){
+        // Resolve the last combat phrase over the incoming harmony.
+        if(heat>=2&&!pending){
+          const [,lo,mid,hi]=rows[bar][0];
+          for(const [i,n] of [hi,mid,lo].entries())tone(t+i*.27,hz(n),pluck,.052,.016,.05,1.64,i*.32-.32)
+        }
+        heat=pending;pulse.gain.setTargetAtTime([0,.36,.77,1,1][heat],t,.44)
+      }
+      if(!heat)return;
+      const chord=rows[bar][0];
+      if(beat%3===0||heat>1&&beat===5){
+        tone(t,110,bass,.125,.006,0,.42,.03,45,pulse);
+        tone(t,hz(chord[0]),strings,.054,.038,.18,.54,-.32,0,pulse)
+      }
+      if(heat>1)tone(t,hz(chord[1+beat%3]),pluck,.048,.015,.03,.45,beat%2?.45:-.45,0,pulse);
+      if(heat===3&&beat%3===0)tone(t,hz(chord[3]),reed,.058,.08,.3,.58,.35,0,pulse)
+    }
     // A diffuse stereo hall with a short pre-delay and dark, decorrelated tails.
     const hall = ctx.createConvolver();
     const sr = ctx.sampleRate;
@@ -126,7 +160,7 @@ const Score = (() => {
     // One reusable filtered-noise sample. Short, bright grains sound like
     // embers, while overlapping slowed swells give wind and water.
     let air;
-    function rustle(t,rate,amp,duration,pan,bus=section) {
+    function rustle(t,rate,amp,duration,pan,bus=airBus) {
       if(!air){
         air=ctx.createBuffer(1,Math.ceil(sr*1.6),sr);
         const data=air.getChannelData(0), k=1-Math.exp(-6600/sr);
@@ -175,7 +209,7 @@ const Score = (() => {
       const turn=Math.floor(tick/(6*rows.length))%4;
       const row=rows[bar], [low,lo,mid,hi]=row[0];
       const fast=mode==='resonance', fight=fast||mode==='keeper';
-      const march=fight||mode==='ramparts';
+      const march=fight||mode==='ramparts'||mode==='bridge';
       const hushed=mode==='hub'||mode==='woods'||mode==='gaol';
       const side=bar%2?-.55:.55;
       if(!beat){
@@ -264,26 +298,41 @@ const Score = (() => {
         tone(t,hz(b),pluck,.047,.015,0,1.9,-.35);
       }
     }
-    function update(scene, volume) {
+    function update(scene, volume, options={}) {
       if (stopped) return;
       if(!Number.isFinite(steps[scene]))scene='home';
       const now = ctx.currentTime;
-      const target = volume*(scene==='pause'?.26:scene==='death'?.71:1);
+      const ambient=chapter[scene]?(options.ambient??volume):0;
+      if(ambient!==airLevel){airBus.gain.setTargetAtTime(ambient,now,.14);airLevel=ambient}
+      const desired=Math.min(3,Math.max(0,options.heat||0));
+      if((volume||ambient)&&mode!==scene){heat=pending=0;lastThreat=-10;pulse.gain.setTargetAtTime(0,now,.28)}
+      if(desired>=pending){pending=desired;lastThreat=now}
+      else if(now-lastThreat>=4){pending=desired;lastThreat=now}
+      const target = volume*(now<duckUntil?.42:1)*(scene==='pause'?.26:scene==='death'?.71:1);
       if (level!==target) {
-        master.gain.setTargetAtTime(target,now,target===0?.009:.043);
+        master.gain.setTargetAtTime(target,now,target===0?.009:now<duckUntil?.023:.14);
         level=target;
       }
-      if (!target) {mode=null;return;}
+      if (!target&&!ambient) {mode=null;return;}
       if (mode!==scene || next<now) {
-        if (section) section.gain.setTargetAtTime(0,now,.074);
-        section=gain(mix,1);
+        if (section) section.gain.setTargetAtTime(0,now,.4);
+        section=gain(mix,0);
+        section.gain.setTargetAtTime(1,now,.36);
         if (mode!==scene) tick=0;
         else tick=Math.ceil(tick/6)*6;
         mode=scene;
         next=now+.018;
       }
-      const step=steps[scene];
       while(next<now+.16) {
+        const explore=['ramparts','bridge','cloister','woods','gaol'].includes(scene);
+        if(explore)layers(next,chapter[scene]);
+        const step=explore&&heat?[0,.343,.282,.248][Math.min(3,heat)]:
+          steps[scene]*(explore&&options.trial?.94:1);
+        if(!tick&&['keeper','resonance','boss','enraged'].includes(scene)){
+          if(scene==='keeper'||scene==='resonance')bell(next,scene==='keeper'?38:45,.10,0);
+          else drum(next,.18,scene==='boss'?46:64)
+        }
+        if(ambient&&tick%6===0)rustle(next,.38,.03,step*6,.16);
         if(chapter[scene])playChapter(next,step,chapter[scene]);
         else play(next,step);
         tick++;
@@ -291,11 +340,11 @@ const Score = (() => {
       }
     }
     function stop() {
-      stopped=true;
+      stopped=true;airBus.gain.setTargetAtTime(0,ctx.currentTime,.013);
       master.gain.setTargetAtTime(0,ctx.currentTime,.013);
     }
-    return {update,stop,cue};
+    return {update,stop,cue,duck,get intensity(){return heat}};
   }
-  return {create};
+  return {create,mood};
 })();
 if(typeof module!=='undefined')module.exports=Score;

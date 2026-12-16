@@ -1,6 +1,7 @@
 // Story progress is shared between attempts. Room, inventory and RNG belong to the run.
 const World = (() => {
  'use strict';
+ const tuning=typeof module!=='undefined'?require('./balance.js'):Balance;
  const classicRooms=['ramparts','cloister','bridge','throne'];
  const upgrades={heart:[8,3],breath:[8,3],regen:[10,3],potion:[10,3],grace:[18,1],letter:[8,1]};
  const memories=['veil','wood','iron','vow','thread','last','letter','core'];
@@ -20,7 +21,10 @@ const World = (() => {
     const out={...defaults,story:profile(key==='ashveil.v4'?obj.story:null)};
     if(['th','en'].includes(obj.lang))out.lang=obj.lang;
     if(['sword','spear','hammer','twins'].includes(obj.weapon))out.weapon=obj.weapon;
-    for(const k of ['sound','shake','fan'])if(typeof obj[k]==='boolean')out[k]=obj[k];
+    for(const k of ['master','sfx','ambient','indicators'])if(Number.isFinite(obj[k]))out[k]=int(obj[k],100);
+    if([50,75,100].includes(obj.aura))out.aura=obj.aura;
+    for(const k of ['telegraph','intensity'])if([0,1,2].includes(obj[k]))out[k]=obj[k];
+    for(const k of ['sound','shake','fan','reduceFlash','colorblind','dynamic'])if(typeof obj[k]==='boolean')out[k]=obj[k];
     if(Number.isFinite(obj.music))out.music=int(obj.music,100);
     for(const k of ['best','wins'])out[k]=int(obj[k]);
     return out;
@@ -79,7 +83,7 @@ const World = (() => {
   const p=s.player,l=s.profile.levels;
   p.maxHp=100+l.heart*8;p.maxStamina=100+l.breath*7;
   p.hp=p.maxHp;p.stamina=p.maxStamina;
-  s.healAmount=48+l.potion*5;s.regenMult=1+l.regen*.08;
+  s.healAmount=tuning.player.heal+l.potion*5;s.regenMult=1+l.regen*.08;
  }
  function attach(s,options={}){
   s.mode=options.mode==='story'?'story':'classic';
@@ -141,7 +145,7 @@ const World = (() => {
     if(y)s.platforms.push({x:x-42,y,w:84});
     const e=enemy(kind,x,y);
     if(biome==='woods'&&i===3&&kind!=='archer'&&!elite)e.ambush=true;
-    if(elite){e.elite=true;e.hp=e.maxHp=Math.round(e.maxHp*1.75)}
+    e.elite=elite;tuning.scale(e,biome);
     s.enemies.push(e);
    });
    const hazard={woods:'poison',gaol:'water',cloister:'bell'}[biome];
@@ -215,7 +219,7 @@ const World = (() => {
     if(inside&&h.active&&p.y<26&&!p.invuln){s.curse=4;hurt(s,9,p.dir)}
    }
    if(!inside||p.y>4)continue;
-   if(h.kind==='water'){s.regenMult*=.48;s.status='water'}
+   if(h.kind==='water'){s.regenMult*=.66;s.status='water'}
    if(h.kind==='poison'){
     s.status='poison';
     if(!p.invuln&&s.poisonTime<=0){

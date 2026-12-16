@@ -64,7 +64,7 @@ const Race=(()=>{
   r.paused=false;prev=now();acc=0;
   if(r.from==='count'){change('count');until=now()+r.remaining;r.n=null;heading('');return}
   if(r.from==='choice')choice();else resume();
-  if(r.from==='choice'||stall<=0)Trial.resume(r,now());
+  Trial.resume(r,now());
   draw()
  }
  function end(status){
@@ -72,7 +72,7 @@ const Race=(()=>{
  }
  function tick(){
   if(!active())return;
-  if(state.phase==='play'&&stall>0)Trial.stop(r,now());
+  // Combat freezes count under the 4.3 rules.
   if(state.phase==='choice')r.splits.push(Trial.time(r,now()));
   if(['won','dead'].includes(state.phase))end(state.phase);
  }
@@ -102,7 +102,7 @@ const Race=(()=>{
    return
   }
   if(hold!=null&&now()-hold>=1000)return start();
-  if(scene!=='play'||stall<=0)Trial.resume(r,now());
+  Trial.resume(r,now());
   draw()
  }
  function emblem(i){
@@ -119,13 +119,15 @@ const Race=(()=>{
  function records(){
   const b=book;
   const row=e=>(e.practice?practice():L('Ranked','แข่งขัน'))+' · '+fmt(e.total)+' · '+(e.status==='won'?rank(e.total):e.status==='dead'?L('Fallen','ตาย'):L('Restart','เริ่มใหม่'));
-  screen('records',L('Records','สถิติ')+' · 4.2',
+  let previous;
+  try{previous=JSON.parse(storage.getItem('ashveil.trial.4.2'))?.pb?.total}catch{}
+  screen('records',L('Records','สถิติ')+' · 4.3',
    '<p class="score">PB　'+fmt(b.pb?.total)+'　'+(b.pb?rank(b.pb.total):'')+'</p><p>'+
    L('Attempts / Clears / Deaths','ลอง / จบ / ตาย')+'　'+[b.attempts,b.wins,b.deaths].join(' / ')+'<br>'+
    L('Previous ranked','รอบแข่งขันก่อนหน้า')+'　'+(b.previous?row(b.previous):'—')+'<br>'+
    L('No damage','ไม่เสีย HP')+'　'+fmt(b.clean)+'　'+L('No flasks','ไม่ใช้ยา')+'　'+fmt(b.dry)+'</p><p class="stat">'+
    L('Best rooms','ดีที่สุดรายห้อง')+'　'+Trial.rooms.map((id,i)=>(i+1)+' · '+fmt(b.bests[i])).join('　')+'</p><div class="medals">'+awards().map((_,i)=>emblem(i)).join('')+'</div>'+
-   '<details><summary>'+L('Last 10 attempts','10 รอบล่าสุด')+'</summary>'+b.history.map(row).join('<br>')+'</details><p class="stat">'+L('Legacy Classic wins / best kills','Classic เดิม ชนะ / สังหารสูงสุด')+'　'+prefs.wins+' / '+prefs.best+'</p>',[[L('Return','กลับ'),lobby,'return']])
+   '<details><summary>'+L('Last 10 attempts','10 รอบล่าสุด')+'</summary>'+b.history.map(row).join('<br>')+'</details><p class="stat">'+'v4.2 PB　'+fmt(previous)+'<br>'+L('Legacy Classic wins / best kills','Classic เดิม ชนะ / สังหารสูงสุด')+'　'+prefs.wins+' / '+prefs.best+'</p>',[[L('Return','กลับ'),lobby,'return']])
  }
  function toggle(){collapsed=!collapsed;draw()}
  function bindControls(){

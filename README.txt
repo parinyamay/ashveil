@@ -1,7 +1,19 @@
-ASHVEIL v4.2.1 • The Shattered Kingdom • Chapter I
+ASHVEIL v4.3 • The Shattered Kingdom • Chapter I
 
-เปิด ashveil/dist/index.html ในเบราว์เซอร์ หรือใช้ไฟล์ ASHVEIL-v4.2.1.html ฉบับออฟไลน์
+เปิด ashveil/dist/index.html ในเบราว์เซอร์ หรือใช้ไฟล์ ASHVEIL-v4.3.html ฉบับออฟไลน์
 เลือก TH ที่หน้าชื่อเกมเพื่อเปลี่ยนเป็นภาษาไทย บนมือถือแนะนำให้หมุนจอแนวนอน
+
+v4.3 • Combat and audio
+ตั้งค่า → สัญญาณโจมตี เลือกออร่า แบบเดิม หรือทั้งสองแบบ ปรับความเข้ม ลดแสงวาบ หรือเปลี่ยนชุดสีได้
+ขอบฟ้ากับโล่หมายถึงปัดได้ กด F เมื่อวาบหรือได้ยินเสียงโลหะ ขอบแดงกับข้าวหลามตัดให้หลบหรือกระโดด
+ขอบทองคือจังหวะสวนกลับ พื้นส้มเตือนบริเวณอันตราย เสียงต่ำเตือนท่าปัดไม่ได้
+ปรับเสียงรวม ดนตรี เอฟเฟกต์ บรรยากาศ และเสียงเตือนแยกกันได้ ปิดเพลงตามสถานการณ์เพื่อใช้ดนตรีพื้นฐานของแต่ละพื้นที่
+คอมโบหนักใช้สตามินา 100% / 65% / 45% ปัดเศษทีละท่า ฟื้นแรง 30 ต่อวินาที กลิ้งใช้ 24 อมตะ 0.30 วินาที
+Settings → Attack cues offers Aura, Classic or both. Adjust strength, reduced flash and colourblind support.
+Cyan shield and metallic chime mean parry. Red diamond and low tone mean evade. Gold marks the counter opening.
+Master, music, SFX, ambience and combat indicators have separate levels. Dynamic Music follows threats.
+Heavy attacks spend 100%, 65%, then 45% of their base cost. An interrupted or expired chain resets the cost.
+Records displays the previous v4.2 PB separately. See docs/balance-v4.3.md for the comparison.
 
 มือถือ • Mobile
 ลากจอยซ้ายเพื่อเดิน ปล่อยเพื่อหยุด ปุ่มโจมตีเบาวงใหญ่ล้อมด้วยปุ่มโจมตีหนัก ปัด กลิ้ง กระโดด และยา
@@ -27,7 +39,7 @@ TRIAL OF ASH • บททดสอบแห่งเถ้าธุลี
 เลือกอาวุธในคลัง กด Enter ในหน้าบททดสอบเพื่อเริ่มนับถอยหลัง 3 วินาที
 ชีวิตเดียว HP 100 สตามินา 100 ยา 2 ขวด ไม่มีผลจากศาลหรือรางวัลผลึก
 กำจัดศัตรูทุกตัว เดินไปประตูด้านขวา กด E แล้วเลือกพร 1/2/3 จบเมื่อเวียร์เฟสสองล้ม
-เวลาเริ่มเมื่อควบคุมได้ นับเวลาเลือกพรในห้องถัดไป ไม่นับช่วงภาพหยุดเมื่อปะทะ
+เวลาเริ่มเมื่อควบคุมได้ นับเวลาเลือกพรในห้องถัดไป นับช่วงภาพหยุดเมื่อปะทะด้วย
 Tab หรือแตะเวลาเพื่อดูเวลารายห้อง เวลาสะสม และส่วนต่างจากรอบที่เร็วที่สุด
 เขียวเร็วกว่า แดงช้ากว่า ทองสถิติใหม่รายห้อง ขาวยังไม่มีเวลาเปรียบเทียบหรือเวลาเท่ากัน
 กด T หรือ ↻ ค้างหนึ่งวินาทีเพื่อเริ่มใหม่ หลังจบกด Enter เพื่อลองอีกครั้ง
@@ -43,7 +55,7 @@ Move with A/D, jump with Space, roll with Shift, parry with F and heal with Q. R
 Tap J four times for a light chain or K three times for a heavy chain. Tap J after a parry to counter.
 One life, 100 HP, 100 stamina and two flasks. Story upgrades and rewards stay in Story.
 The fixed course runs through Ashen Ramparts, Vesper Cloister, Cinder Bridge and The Hollow Throne.
-Choose 1/2/3 or tap a card. Selection time counts toward the next room. Forced hit freezes are excluded.
+Choose 1/2/3 or tap a card. Selection time counts toward the next room. Hit stop also counts.
 1   Cinder Edge / Deep Breath / Raven Step
 2   Blood Rite / Iron Heart / Bell Echo
 3   Sacred Vessel / Grace / Last Resolve (+35% damage below 30% HP)
@@ -52,8 +64,8 @@ Gold marks the fastest room. Green and red show cumulative gains and losses agai
 Hold T or ↻ for one second to restart. Enter retries after results. Esc pauses.
 Pausing or losing focus switches this attempt to Practice, excluded from records and awards.
 Open Records for best times, emblems and the last ten attempts. Data stays in this browser.
-The timer uses performance.now(). Local records use ashveil.trial.4.2. Legacy wins stay separate.
-SS < 02:30 · S < 03:30 · A < 05:00 · B < 07:00 · C ≥ 07:00
+The timer uses performance.now(). Local records use ashveil.trial.4.3. Legacy wins stay separate.
+SS < 03:00 · S < 04:00 · A < 05:00 · B < 07:00 · C ≥ 07:00
 
 คลังอาวุธ
 เลือกอาวุธเริ่มต้นจากเมนูคลังอาวุธก่อนเริ่มรอบ กด R หรือแตะชื่ออาวุธใต้แถบพลังชีวิตเพื่อสลับระหว่างเล่น
@@ -90,7 +102,7 @@ J / K  โจมตีเบา / โจมตีหนัก หรือสว
 F  ปัดป้อง
 Space ตามด้วย J หรือ K ขณะลอยตัว  พุ่งลงทุบพื้น สร้างความเสียหายรอบจุดลง
 Shift หรือ L  กลิ้งหลบ ใช้สตามินา 24
-Q  ดื่มยา ฟื้นพลังชีวิตสูงสุด 48
+Q  ดื่มยา ฟื้นพลังชีวิตสูงสุด 45
 R  สลับอาวุธ
 E  คุย สำรวจ จุดไฟ หรือเข้าประตู
 M  แผนที่ใน Story Mode
@@ -123,7 +135,7 @@ Run the combat and animation tests with Node.js 22 from the extracted directory.
 node --test *.cjs
 
 Build the offline edition with Python 3
-python3 scripts/bundle.py ../ASHVEIL-v4.2.1.html
+python3 scripts/bundle.py ../ASHVEIL-v4.3.html
 
 Optional browser checks require Playwright and Chromium.
 node scripts/smoke.cjs

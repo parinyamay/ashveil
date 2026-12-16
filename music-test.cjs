@@ -93,3 +93,19 @@ test('Chapter cues use the effects bus independently of music volume and respect
   score.cue('bell');
   assert.equal(voices.length,count);
 });
+test('adaptive pulse changes on a bar and holds through short breaks',()=>{
+ const {score,ctx}=studio();
+ function run(heat,seconds){
+  for(let n=0;n<seconds*60;n++){score.update('bridge',.75,{heat,ambient:.5});ctx.currentTime+=1/60}
+  return score.intensity;
+ }
+ assert.equal(run(1,1),1);assert.equal(run(2,2),2);assert.equal(run(3,2),3);
+ score.duck();assert.equal(run(0,3),3);assert.equal(run(0,4),0);
+});
+test('threat changes with alert, combat, elite and boss state',()=>{
+ const e={hp:10,x:181},s={room:2,enemies:[e],node:{},player:{x:10}};
+ assert.equal(Score.mood(s),0);e.alerted=true;assert.equal(Score.mood(s),1);
+ e.action='windup';assert.equal(Score.mood(s),2);e.elite=true;assert.equal(Score.mood(s),3);
+ e.hp=0;assert.equal(Score.mood(s),0);
+ s.node.boss='keeper';e.enraged=true;assert.equal(Score.mood(s),4)
+});

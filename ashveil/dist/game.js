@@ -3,31 +3,48 @@ const $=id=>document.getElementById(id);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let storage;
 try{storage=window.localStorage}catch{}
-const prefs=World.load(storage,{lang:navigator.language.startsWith('th')?'th':'en',sound:true,music:75,weapon:'sword',shake:!reduced,best:0,wins:0});
+const audioDefaults={master:100,music:75,sfx:100,ambient:75,indicators:100,dynamic:true,intensity:0};
+const prefs=World.load(storage,{lang:navigator.language.startsWith('th')?'th':'en',sound:true,...audioDefaults,aura:100,telegraph:0,colorblind:false,reduceFlash:reduced,weapon:'sword',shake:!reduced,best:0,wins:0});
 let saveWarned=false;
 function save(){
  if(!World.save(storage,prefs)&&!saveWarned){saveWarned=true;toast(L('Storage unavailable · Progress lasts for this session','บันทึกไม่ได้ · ความคืบหน้าจะอยู่จนกว่าจะปิดหน้านี้'))}
 }
 const L=(en,th)=>prefs.lang==='th'?th:en;
 let state=null,scene='home',previous='home',selection=0,options=[],held={},press={},noticeTime=0,feedback=0,stall=0,endDelay=0;
-let ac,master,score;
+let ac,master,score,sfx,indicators;
+function mixAudio(){
+ if(!ac)return;
+ master.gain.value=prefs.sound?prefs.master/100:0;
+ sfx.gain.value=.44*prefs.sfx/100;
+ indicators.gain.value=.44*prefs.indicators/100
+}
 function unlock(){
  if(!window.AudioContext)return;
  if(!ac){
- ac=new AudioContext();master=ac.createGain();master.gain.value=prefs.sound?.44:0;master.connect(ac.destination);score=Score.create(ac,ac.destination,master)
+ ac=new AudioContext();master=ac.createGain();master.connect(ac.destination);
+ sfx=ac.createGain();indicators=ac.createGain();sfx.connect(master);indicators.connect(master);
+ mixAudio();score=Score.create(ac,master,sfx)
  }
  if(ac.state==='suspended')ac.resume().catch(()=>{})
 }
-function tone(freq,len,vol=.12,wave='sine',to=freq,delay=0){
+function tone(freq,len,vol=.12,wave='sine',to=freq,delay=0,bus=sfx){
  if(!ac||!prefs.sound)return;
  const o=ac.createOscillator(),g=ac.createGain(),at=ac.currentTime+delay;
  o.type=wave;o.frequency.setValueAtTime(freq,at);o.frequency.exponentialRampToValueAtTime(to,at+len);
  g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(vol,at+Math.min(.02,len*.18));g.gain.exponentialRampToValueAtTime(.0001,at+len);
- o.connect(g);g.connect(master);o.start(at);o.stop(at+len+.02)
+ o.connect(g);g.connect(bus);o.start(at);o.stop(at+len+.02)
 }
 function sound(type,value){
  switch(type){
+ case 'indicator':
+  if(!prefs.indicators)return;
+  score?.duck();
+  if(value==='guard'){
+   tone(1420,.18,.19,'sine',1690,0,indicators);tone(2560,.13,.08,'sine',2200,.012,indicators)
+  }else tone(167,.22,.32,'triangle',49,0,indicators);
+  break;
  case 'parry':
+  score?.duck();
   tone(246,.3,.27,'triangle',112);tone(1568,.72,.19);tone(2217,.45,.085);tone(3136,.33,.055);break;
  case 'critical':
   tone(175,.63,.48,'triangle',23);tone(815,.2,.16,'sawtooth',55);tone(987,.73,.12,'sine',1046,.065);break;
@@ -49,8 +66,9 @@ function sound(type,value){
   }else tone(230,.18,.11,'sawtooth',31);
   break;
  case 'windup':
-  if(['slam','leap','eruption'].includes(value))tone(68,.74,.17,'triangle',141);
-  else tone(190,.33,.085,'triangle',470);
+  if(!prefs.indicators)break;
+  if(['slam','leap','eruption'].includes(value))tone(68,.74,.17,'triangle',141,0,indicators);
+  else tone(190,.33,.085,'triangle',470,0,indicators);
   break;
  case 'heal':case 'clear':case 'won':[329,493,659,784].forEach((v,i)=>tone(v,1,.12,'sine',v,.1*i));break;
  case 'roll':case 'jump':tone(120,.22,.13,'triangle',38);break;
@@ -64,8 +82,10 @@ function music(){
  const story=state?.mode==='story',boss=state?.node.boss;
  const mode=scene==='intro'?'intro':scene==='won'?(story?'memory':'victory'):scene==='dead'?'death':
    !state?'home':scene!=='play'?'pause':boss==='keeper'?(state.enemies[0].enraged?'resonance':'keeper'):
-   story?state.node.biome:!boss?'explore':state.enemies[0].enraged?'enraged':'boss';
- score.update(mode,prefs.sound&&!document.hidden?prefs.music/100:0)
+   !boss?state.node.biome:state.enemies[0].enraged?'enraged':'boss';
+ const audible=prefs.sound&&!document.hidden;
+ const heat=!prefs.dynamic?0:prefs.intensity===1?1:prefs.intensity===2?3:Score.mood(state);
+ score.update(mode,audible?prefs.music/100:0,{ambient:audible?prefs.ambient/100:0,heat,trial:state?.mode==='trial'})
 }
 window.addEventListener('pointerdown',unlock,{passive:true});
 const arms=['sword','spear','hammer','twins'];
@@ -73,7 +93,7 @@ function weaponLabel(id){
  return {sword:L('Greatsword','ดาบใหญ่'),spear:L('Spear','หอก'),hammer:L('Warhammer','ค้อนศึก'),twins:L('Twin Blades','ดาบคู่')}[id]
 }
 function weaponTrait(id){
- return {sword:L('Sweeps · overhead cut','ฟันกวาดและผ่าลง'),spear:L('Long thrusts','แทงได้ไกล'),hammer:L('Ground shockwave','ทุบพื้นเป็นวงกว้าง'),twins:L('Double cut','ฟันสองจังหวะ')}[id]
+ return {sword:L('Sweeps · overhead cut','ฟันกวาดและผ่าลง'),spear:L('+15% at the tip','ปลายหอก +15%'),hammer:L('Heavy breaks guard','ท่าหนักทะลุโล่'),twins:L('+18% from behind','โจมตีด้านหลัง +18%')}[id]
 }
 function armory(){
  const inHub=state?.node.type==='hub';
@@ -169,7 +189,7 @@ function util(){
  if(document.fullscreenEnabled)tool('fullscreen',fs?'exit':'full',L('Full screen','เต็มจอ'),fullscreen)
 }
 function toggleAudio(){
- unlock();prefs.sound=!prefs.sound;save();if(master)master.gain.value=prefs.sound?.44:0;sound('enter')
+ unlock();prefs.sound=!prefs.sound;save();mixAudio();sound('enter')
 }
 async function fullscreen(){
  try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
@@ -179,7 +199,7 @@ document.addEventListener('fullscreenchange',()=>{if(scene==='home')util()});
 function toast(msg){$('toast').textContent=msg;feedback=2}
 function home(idx=0){
  Race.reset();state=null;change('home');
- $('chapter').textContent=L('The Shattered Kingdom','อาณาจักรที่แตกสลาย')+'  ·  v4.2.1';
+ $('chapter').textContent=L('The Shattered Kingdom','อาณาจักรที่แตกสลาย')+'  ·  v4.3';
  menu($('mainmenu'),[[L('Story Mode','โหมดเนื้อเรื่อง'),()=>prefs.story.seen?Story.startStory():Story.opening(),'story'],[Race.label(),Race.lobby,'new_run'],[L('Armory','คลังอาวุธ'),armory,'armory'],[L('How to Play','วิธีเล่น'),()=>info('help'),'help'],[L('Settings','ตั้งค่า'),()=>info('settings'),'settings']],idx);
  $('hint').innerHTML=pair('↑ ↓',L('Navigate','เลื่อนเมนู'))+pair('Enter',L('Select','เลือก'));util()
 }
@@ -212,9 +232,24 @@ function info(which,idx=0){
  [L('Language','ภาษา'),()=>{prefs.lang=prefs.lang==='th'?'en':'th';save();info(which,3)},'language',L('English','ไทย')]);
  items.push([L('Touch controls','ปุ่มสัมผัส'),()=>{prefs.fan=!prefs.fan;save();info(which,4)},'layout',prefs.fan?L('Fan','แบบพัด'):L('Ring','วงแหวน')]);
  if(document.fullscreenEnabled)items.push([L('Full screen','เต็มจอ'),async()=>{await fullscreen();if(scene===which)info(which,5)},'full',val(document.fullscreenElement)]);
+ const setting=(id,label,choices,names)=>{
+  const index=items.length,pos=choices.indexOf(prefs[id]);
+  items.push([label,()=>{prefs[id]=choices[(pos+1)%choices.length];mixAudio();save();info(which,index)},id,names[pos]])
+ };
+ setting('telegraph',L('Attack cues','สัญญาณโจมตี'),[0,1,2],L(['Aura','Classic','Aura + Classic'],['ออร่า','แบบเดิม','ออร่า + แบบเดิม']));
+ setting('aura',L('Aura strength','ความเข้มออร่า'),[50,75,100],['50%','75%','100%']);
+ const toggle=(id,label)=>setting(id,label,[false,true],[val(false),val(true)]);
+ toggle('reduceFlash',L('Reduced flash','ลดแสงวาบ'));
+ toggle('colorblind',L('Colourblind support','โหมดตาบอดสี'));
+ for(const [id,label] of [['master',L('Master','เสียงรวม')],['sfx',L('Sound effects','เอฟเฟกต์เสียง')],['ambient',L('Ambient','เสียงแวดล้อม')],['indicators',L('Combat indicators','เสียงเตือนต่อสู้')]]){
+  setting(id,label,[0,25,50,75,100],['0%','25%','50%','75%','100%'])
+ }
+ toggle('dynamic',L('Dynamic music','เพลงตามสถานการณ์'));
+ setting('intensity',L('Music intensity','ความเข้มดนตรี'),[0,1,2],L(['Auto','Low','High'],['อัตโนมัติ','ต่ำ','สูง']));
+ items.push([L('Restore audio defaults','คืนค่าเสียงเริ่มต้น'),()=>{Object.assign(prefs,audioDefaults,{sound:true});mixAudio();save();info(which)},'defaults','↺']);
  $('panel').innerHTML+=items.map(([label,fn,id,v])=>'<button data-cy="btn_'+id+'" class="row"><span>'+label+'</span><b>'+v+'</b></button>').join('')
  }
- $('panel').innerHTML+='<button data-cy="btn_back" class="back">'+L('Back','กลับ')+'</button>';items.push(['',back]);bind($('panel'),items,idx)
+ $('panel').innerHTML+='<button data-cy="btn_back" class="back">'+L('Back','กลับ')+'</button>';items.push(['',back]);bind($('panel'),items,idx);if(idx)options[idx]?.scrollIntoView({block:'nearest'})
 }
 function pause(){
  Race.pauseRun();change('pause');$('race').hidden=true;heading(Race.active()?Race.practice():L('Paused','หยุดชั่วคราว'));
@@ -304,8 +339,8 @@ const touchScreen=()=>matchMedia('(pointer:coarse),(max-width:660px)').matches;
 function combatCue(s){
  const counter=Combat.counterTarget(s),p=s.player;
  const enemy=s.enemies.filter(e=>e.action==='windup'&&e.hp>0)
-   .sort((a,b)=>a.duration-a.elapsed-(b.duration-b.elapsed))[0];
- const can=enemy&&Combat.canParry(enemy),ready=can&&enemy.duration-enemy.elapsed<=Combat.parryWindow;
+   .sort((a,b)=>Combat.impactIn(a,p)-Combat.impactIn(b,p))[0];
+ const can=enemy&&Combat.canParry(enemy),ready=can&&Combat.impactIn(enemy,p)<=Combat.parryWindow+1e-8;
  const cue=$('cue'),touch=touchScreen();
  $('hud').classList.toggle('parry-now',!!ready);
  $('hud').classList.toggle('counter-now',!!counter);
@@ -382,9 +417,11 @@ function step(){
  if(before!==state.node){stage();scoreCue('travel');arrival()}
  if(state.phase==='dead')World.settle(state);
  if(state.dirty){state.dirty=false;save()}
- Art.effects(state.events,prefs.shake);
+ Art.effects(state.events,prefs.shake&&!prefs.reduceFlash);
+ const played=new Set();
  for(const e of state.events){
- sound(e.type,e.value);
+ if(!played.has(e.type)||e.type==='indicator')sound(e.type,e.value);
+ played.add(e.type);
  if(['bell','chest','fragment'].includes(e.type))scoreCue(e.type);
  if(e.type==='beacon'){scoreCue('fragment');announce(e.value===3?L('Gate open  →','ประตูเปิดแล้ว  →'):L('Beacon lit','จุดไฟแล้ว')+'  '+e.value+' / 3')}
  if(e.type==='block')announce(L('Guarded  ·  Roll behind or plunge','ติดโล่  ·  กลิ้งไปด้านหลังหรือกระโดดทุบ'),1.25);
@@ -393,12 +430,15 @@ function step(){
  if(e.type==='rest'){sound('heal');announce(L('Health and flasks restored','ฟื้นพลังชีวิตและเติมยาแล้ว'))}
  if(e.type==='practice')announce(e.value?L('Parry the blue flash, then strike','ปัดเมื่อโล่ฟ้าวาบ แล้วสวนกลับ'):L('Training ended','สิ้นสุดการฝึก'));
 
- if(e.type==='parry'){stall=.105;announce('',0)}
- if(e.type==='critical'){stall=.12;announce(L('Critical counter','สวนกลับคริติคอล')+'  ·  '+e.value,.88)}
- if(e.type==='hit'&&state.player.combo&&state.player.combo===Combat.chains[state.player.action])stall=Math.max(stall,state.player.action==='heavy'?.085:.06);
- if(e.type==='hit'||e.type==='hurt')stall=Math.max(stall,e.value>=40?.055:.025);
- if(e.type==='impact')stall=.068;
+ if(e.type==='parry'){stall=Math.max(stall,Balance.stop.parry);announce('',0)}
+ if(e.type==='critical'){stall=Math.max(stall,Balance.stop.critical);announce(L('Critical counter','สวนกลับคริติคอล')+'  ·  '+e.value,.88)}
+ if(e.type==='hit'){
+  const p=state.player,key=p.action==='heavy'?(p.combo===3?'finisher':'heavy'):p.weapon;
+  stall=Math.max(stall,Balance.stop[key])
+ }
+ if(e.type==='hurt'||e.type==='impact')stall=Math.max(stall,e.type==='impact'?.068:.045);
  if(e.type==='weapon')announce(weaponLabel(state.player.weapon)+' · '+weaponTrait(state.player.weapon),1.1);
+ if(e.type==='empty'&&e.value!=='heal'&&!prefs.reduceFlash)$('stam').parentNode.animate?.([{outline:'2px solid #ffb070'},{outline:'2px solid transparent'}],320);
  if(e.type==='empty')announce(e.value==='heal'?(state.player.flasks?L('Health is full','พลังชีวิตเต็มแล้ว'):L('No flasks left','ยาหมดแล้ว')):L('Out of stamina','สตามินาไม่พอ'),.8);
  if(e.type==='phase2')announce((state.events.some(x=>x.type==='critical')?L('Critical!  ·  ','คริติคอล!  ·  '):'')+(state.node.boss==='keeper'?L('The bell cracks','ระฆังปริร้าว'):L('The crown ignites','มงกุฎลุกเป็นไฟ')));
  }

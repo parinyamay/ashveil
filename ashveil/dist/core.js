@@ -1,30 +1,35 @@
 // Positions are measured at the feet. Positive y goes up from the floor.
 const Combat = (() => {
   'use strict';
+  const tune=typeof module!=='undefined'?require('./balance.js'):Balance;
   const world = typeof module !== 'undefined' ? require('./world.js') : World;
   const blessings = ['heart', 'fury', 'breath', 'flask', 'blood', 'feather'];
   const weapons = {
     sword: {
-      light:{cost:18, damage:24, range:44, duration:.43, point:.36},
-      heavy:{cost:34, damage:52, range:56, duration:.83, point:.48},
+      light:{range:44, duration:.43, point:.36},
+      heavy:{range:56, duration:.83, point:.48},
       plunge:{cost:32, damage:46, range:54}
     },
     spear: {
-      light:{cost:19, damage:22, range:68, duration:.50, point:.40},
-      heavy:{cost:36, damage:49, range:83, duration:.89, point:.49},
+      light:{range:68, duration:.50, point:.40},
+      heavy:{range:83, duration:.89, point:.49},
       plunge:{cost:31, damage:52, range:43}
     },
     hammer: {
-      light:{cost:25, damage:37, range:42, duration:.63, point:.46},
-      heavy:{cost:44, damage:78, range:54, duration:1.08, point:.53},
+      light:{range:42, duration:.63, point:.46},
+      heavy:{range:54, duration:1.08, point:.53},
       plunge:{cost:43, damage:65, range:70}
     },
     twins: {
-      light:{cost:11, damage:16, range:31, duration:.26, point:.32},
-      heavy:{cost:23, damage:35, range:39, duration:.53, point:.42, secondPoint:.64},
+      light:{range:31, duration:.26, point:.32},
+      heavy:{range:39, duration:.53, point:.42, secondPoint:.64},
       plunge:{cost:23, damage:34, range:47}
     }
   };
+  for(const [key,[light,lc,heavy,hc]] of Object.entries(tune.weapons)){
+    Object.assign(weapons[key].light,{cost:lc,damage:light});
+    Object.assign(weapons[key].heavy,{cost:hc,damage:heavy});
+  }
   const chains={attack:4,heavy:3};
   const windups={sword:.16,spear:.13,hammer:.22,twins:.10};
   // The added time belongs to the third swing. A single contact resolves
@@ -35,7 +40,7 @@ const Combat = (() => {
     return {point:stats.point,secondPoint:stats.secondPoint,delay:0};
   }
   const weaponIds = Object.keys(weapons);
-  const parryWindow=.20, ripostePoint=.46;
+  const parryWindow=tune.player.window, ripostePoint=.46;
   const criticalPower={sword:105, spear:100, hammer:122, twins:94};
   const parryMoves=['slash','lunge','combo','follow','swing','delayed','charge'];
   const canParry = e => e.action==='windup' && parryMoves.includes(e.move);
@@ -64,6 +69,15 @@ const Combat = (() => {
     const pattern=(e.kind==='keeper'?keeperPatterns:patterns)[Number(e.enraged)];
     return pattern[e.cycle%pattern.length];
   }
+  function impactIn(e,p){
+    if(e.action!=='windup')return Infinity;
+    const travel=e.aimX-e.fromX;
+    if(e.move==='charge'&&p&&travel){
+      const fraction=clamp((p.x-e.fromX-18*e.dir)/travel,1);
+      return Math.max(0,e.duration*(.72+.28*fraction)-e.elapsed);
+    }
+    return Math.max(0,e.duration-e.elapsed);
+  }
   function counterTarget(s) {
     const p=s.player;
     if (s.phase!=='play'||!p.grounded||!free(p)) return null;
@@ -79,19 +93,20 @@ const Combat = (() => {
   }
   const attackStats = (p, kind) => weapons[p.weapon][kind === 'attack' ? 'light' : kind];
   const foes = {
-    guard: {hp: 46, speed: 40, damage: 15, range: 44, windup: .62, recovery: .76},
-    hound: {hp: 30, speed: 76, damage: 12, range: 60, windup: .48, recovery: .70},
-    brute: {hp: 94, speed: 31, damage: 24, range: 58, windup: .84, recovery: 1.03},
-    mage: {hp: 43, speed: 30, damage: 14, range: 217, windup: .87, recovery: 1.08},
-    archer: {hp: 40, speed: 0, damage: 12, range: 230, windup: .88, recovery: 1.28},
-    knight: {hp: 83, speed: 37, damage: 18, range: 49, windup: .72, recovery: 1.04},
-    cultist: {hp: 48, speed: 38, damage: 6, range: 182, windup: 1.03, recovery: 1.65},
-    warden: {hp: 123, speed: 29, damage: 24, range: 68, windup: 1.05, recovery: 1.18},
-    wraith: {hp: 43, speed: 64, damage: 14, range: 48, windup: .59, recovery: .82},
-    acolyte: {hp: 46, speed: 42, damage: 12, range: 44, windup: .81, recovery: 1.32},
-    keeper: {hp: 780, speed: 52, damage: 22, range: 65, windup: .72, recovery: 1.06},
-    boss: {hp: 380, speed: 54, damage: 23, range: 62, windup: .69, recovery: .95}
+    guard: {speed: 40, range: 44, windup: .62, recovery: .76},
+    hound: {speed: 76, range: 60, windup: .63, recovery: .88},
+    brute: {speed: 31, range: 58, windup: .84, recovery: 1.03},
+    mage: {speed: 30, range: 217, windup: .87, recovery: 1.08},
+    archer: {speed: 0, range: 230, windup: .88, recovery: 1.28},
+    knight: {speed: 37, range: 49, windup: .72, recovery: 1.04},
+    cultist: {speed: 38, range: 182, windup: 1.03, recovery: 1.65},
+    warden: {speed: 29, range: 68, windup: 1.05, recovery: 1.18},
+    wraith: {speed: 64, range: 48, windup: .59, recovery: .82},
+    acolyte: {speed: 42, range: 44, windup: .81, recovery: 1.32},
+    keeper: {speed: 52, range: 65, windup: .72, recovery: 1.06},
+    boss: {speed: 54, range: 62, windup: .69, recovery: .95}
   };
+  for(const [key,[hp,damage]] of Object.entries(tune.foes))Object.assign(foes[key],{hp,damage});
   const clamp = (n, hi) => Math.max(0, Math.min(n, hi));
   const free = u => u.action === 'idle' || u.action === 'run';
   const has = (s, id) => s.boons.includes(id);
@@ -163,7 +178,7 @@ const Combat = (() => {
     s.exitX = s.width - 54;
     function spawn(...args){
       const e=enemy(...args);
-      if(s.mode==='trial')e.hp=e.maxHp=Math.round(e.hp*1.5);
+      if(s.mode==='trial')tune.scale(e,null,true);
       s.enemies.push(e);
     }
     if (s.node.boss) {
@@ -249,10 +264,10 @@ const Combat = (() => {
     const stats = attackStats(p,p.action);
     const area=p.weapon==='hammer' && p.action==='heavy';
     const reachY=plunge ? 27 : p.weapon==='sword' ? 34 : p.weapon==='spear' ? 15 : 25;
-    const back=plunge ? stats.range : p.weapon==='sword' ? 15 : p.weapon==='spear' ? 3 : 9;
+    const back=plunge ? stats.range : p.weapon==='sword' ? 15 : p.weapon==='spear' ? 8 : 9;
     const finisher=p.action==='heavy'&&p.combo===3;
     const split=stats.secondPoint&&!finisher;
-    const damage=split ? (second ? 18 : 17) : stats.damage*(finisher?1.25:p.combo===4?1.15:1);
+    const damage=split ? (second ? Math.ceil(stats.damage/2) : Math.floor(stats.damage/2)) : stats.damage*(finisher?1.25:p.combo===4?1.15:1);
     if (plunge) emit(s,'impact',p,stats.range);
     else emit(s, 'swing', p, p.action);
     if (area) emit(s,'impact',{x:p.x+p.dir*22,y:p.y},32);
@@ -266,9 +281,11 @@ const Combat = (() => {
         emit(s,'block',e);
         if (!heavy) continue;
       }
-      damageEnemy(s,e,shield ? Math.ceil(damage*.55) : damage);
+      const bonus=plunge?1:p.weapon==='spear'&&dx>=stats.range*.74?1.15:
+        p.weapon==='twins'&&(p.x-e.x)*e.dir<0?1.18:1;
+      damageEnemy(s,e,shield&&!area ? Math.ceil(damage*.55) : damage*bonus);
       if (e.hp && !isBoss(e) && e.kind!=='warden' && (e.kind!=='brute'||area||(heavy && e.action!=='windup'))) {
-        start(e,'hurt',heavy ? .38 : .23);
+        start(e,'hurt',(heavy ? .38 : .23)*(p.weapon==='twins'?.7:p.weapon==='sword'?1.15:1));
         const knock=split && !second ? 0 : heavy ? 8 : 3;
         move(s, e, (plunge ? Math.sign(e.x-p.x) : p.dir) * knock);
       }
@@ -294,20 +311,19 @@ const Combat = (() => {
       }
     }
     const stats = attackStats(p,kind);
-    const cost = kind === 'roll' ? (has(s,'feather') ? 12 : 24) : kind==='parry' ? 14 : stats.cost;
+    const next=kind===p.comboKind?p.combo+1:1;
+    const cost=kind==='roll'?(has(s,'feather')?12:tune.player.roll):kind==='parry'?tune.player.parry:
+      kind==='heavy'?Math.round(stats.cost*tune.heavy[next-1]):stats.cost;
     if (p.stamina < cost) { p.combo=0; p.comboKind=null; emit(s,'empty',p,kind); return; }
     p.stamina -= cost;
     p.regenDelay = kind === 'heavy' ? .65 : kind === 'plunge' ? .55 : .44;
     if (kind === 'roll') {
       start(p,'roll',.46);
-      p.invuln = Math.max(.32,p.invuln);
+      p.invuln = Math.max(tune.player.invulnerable,p.invuln);
       emit(s,'roll',p);
     } else if (chains[kind]) {
-      const next=kind===p.comboKind?p.combo+1:1;
       const delay=kind==='heavy'&&next===3?windups[p.weapon]:0;
       start(p,kind,stats.duration+delay,next);
-      // Let a full 100-point bar fund three 44-cost swings on dry ground.
-      if(kind==='heavy'&&p.weapon==='hammer'&&next===2)p.regenDelay=.62;
     }
     else if (kind==='parry') start(p,kind,.52);
     else start(p,kind,kind === 'plunge' ? .4 : stats.duration);
@@ -318,7 +334,7 @@ const Combat = (() => {
     if (p.grounded) p.coyote = .085;
     else p.coyote = Math.max(0,p.coyote-dt);
     p.regenDelay = Math.max(0,p.regenDelay-dt);
-    if (!p.regenDelay) p.stamina = Math.min(p.maxStamina,p.stamina+35*dt*(s.regenMult??1));
+    if (!p.regenDelay) p.stamina = Math.min(p.maxStamina,p.stamina+tune.player.regen*dt*(s.regenMult??1));
     // The next matching attack starts at the previous follow-through. If the player
     // waits, release the guard without locking out movement or defence.
     if (p.progress === 1 && p.action !== 'plunge') {
@@ -337,6 +353,7 @@ const Combat = (() => {
       const chain=kind===p.action && p.combo<chains[kind];
       p.buffer={kind,left:chain ? p.duration-p.elapsed+.04 : .14};
     }
+    if(p.weapon==='twins'&&p.buffer?.kind==='roll'&&chains[p.action]&&p.progress>=.8&&p.stamina>=(has(s,'feather')?12:tune.player.roll))start(p,'idle');
     if (free(p)) {
       if (p.switchPending) {
         p.switchPending=false;
@@ -388,7 +405,7 @@ const Combat = (() => {
       }
     } else if (p.action === 'heal' && p.progress>=.63 && !p.struck) {
       p.struck = true;
-      const amount = Math.min(s.healAmount??48,p.maxHp-p.hp);
+      const amount = Math.min(s.healAmount??tune.player.heal,p.maxHp-p.hp);
       p.flasks--;s.used++;
       p.hp += amount;
       emit(s,'heal',p,amount);
@@ -454,6 +471,10 @@ const Combat = (() => {
       }
       if (e.enraged) duration *= .83;
     }
+    if(e.elite&&e.kind==='knight'&&e.cycle++%2){e.move='lunge';e.range=75;duration=.82}
+    if(e.elite&&e.kind==='warden'&&e.cycle++%2){e.range+=18;duration+=.33}
+    if(e.elite&&e.kind==='cultist')e.range+=12;
+    e.warned=false;e.warningAt=null;
     start(e,'windup',duration);
     emit(s,'windup',e,e.move);
   }
@@ -469,7 +490,7 @@ const Combat = (() => {
       return;
     }
     if (e.move==='poison') {
-      const pool={kind:'poison',x:e.aimX,y:e.aimY,vx:0,vy:0,life:2.55,r:e.range,cooldown:0};
+      const pool={kind:'poison',x:e.aimX,y:e.aimY,vx:0,vy:0,life:2.55,r:e.range,cooldown:0,damage:stats.damage};
       s.projectiles.push(pool);
       emit(s,'poison',pool,pool.r);
       return;
@@ -478,7 +499,7 @@ const Combat = (() => {
       const x=e.x+10*e.dir, y=e.y+21;
       const dx=e.aimX-x, dy=e.aimY-y;
       const speed=(e.move==='arrow'?196:155)/(Math.hypot(dx,dy)||1);
-      const bolt={x,y,vx:dx*speed,vy:dy*speed,life:2.4};
+      const bolt={x,y,damage:stats.damage,vx:dx*speed,vy:dy*speed,life:2.4};
       if(e.move==='arrow') {bolt.kind='arrow';bolt.damage=stats.damage;}
       s.projectiles.push(bolt);
       emit(s,'cast',bolt);
@@ -519,14 +540,14 @@ const Combat = (() => {
       return;
     }
     const combo=e.move==='combo'||e.move==='follow';
-    hurt(s,(combo ? 16 : stats.damage) + (e.enraged ? 3 : 0),Math.sign(p.x-e.x)||e.dir);
+    hurt(s,(isBoss(e)&&slam?37:combo ? 16 : stats.damage) + (e.enraged ? 3 : 0),Math.sign(p.x-e.x)||e.dir);
   }
   function hurt(s,damage,dir) {
     const p=s.player;
     s.damageTaken+=Math.min(p.hp-(s.training?1:0),damage);
     p.hp = Math.max(s.training?1:0,p.hp-damage);
     p.flash = .16;
-    p.invuln = .62;
+    p.invuln = .69;
     p.buffer = null;
     move(s,p,dir*10);
     emit(s,'hurt',p,damage);
@@ -547,7 +568,7 @@ const Combat = (() => {
         if (b.life<=0) s.projectiles.splice(i,1);
         else if (!p.invuln && b.cooldown<=0 && Math.abs(b.x-p.x)<=b.r && Math.abs(p.y-b.y)<9) {
           b.cooldown=.95;
-          hurt(s,foes.cultist.damage,0);
+          hurt(s,b.ticked?5:b.damage??foes.cultist.damage,0);b.ticked=true;
         }
         continue;
       }
@@ -591,10 +612,13 @@ const Combat = (() => {
       e.grounded=t===0 || t===1;
     } else fall(s,e,dt);
     if (e.action === 'windup') {
+      if(!e.warned&&e.move!=='mend'&&impactIn(e,p)<=parryWindow+1e-8){
+        e.warned=true;e.warningAt=e.elapsed;emit(s,'indicator',e,canParry(e)?'guard':'danger');
+      }
       if (e.progress===1 || contact) {
-        hostileStrike(s,e,stats);
+        hostileStrike(s,e,e.damage?{...stats,damage:e.damage}:stats);
         if (e.action==='windup') {
-          const recovery=e.move==='combo' ? .18 : e.move==='double' ? .15 : stats.recovery;
+          const recovery=e.move==='combo' ? .18 : e.move==='double' ? .15 : stats.recovery+(e.kind==='warden'||e.kind==='brute'?.22:0);
           start(e,'attack',recovery*(e.enraged ? .82 : 1));
         }
       }
@@ -622,7 +646,15 @@ const Combat = (() => {
     }
     const reach = e.kind==='keeper' ? bellAttacks[nextMove(e)].reach :
       e.kind === 'boss' ? ({leap:172,eruption:245,lunge:86}[nextMove(e)] || (e.enraged ? 56 : 51)) : stats.range-8;
-    if (d<=reach && (ranged||Math.abs(p.y-e.y)<32) && e.grounded) {
+    if(!isBoss(e)&&d<=reach){
+      if(ranged&&s.enemies.some(a=>a!==e&&a.hp&&['warden','brute'].includes(a.kind)&&Math.abs(a.x-p.x)<80)&&
+         (e.action==='idle'&&e.elapsed<1.4||e.action==='run')){if(e.action==='run')start(e,'idle');return}
+      let count=0;
+      for(const a of s.enemies){
+        if(a.action==='windup'&&a.hp&&(a.elapsed<.32||++count>=2))return;
+      }
+    }
+    if (d<=reach && (ranged||Math.abs(p.y-e.y)<(e.kind==='wraith'?15:32)) && e.grounded) {
       windup(s,e,stats);
     } else if (d>16) {
       if (e.action !== 'run') start(e,'run');
@@ -662,6 +694,6 @@ const Combat = (() => {
       s.phase='choice';
     }
   }
-  return {newRun,step,choose,enter,enemy,random,equip,weapons,chains,windups,markers,parryWindow,ripostePoint,canParry,counterTarget};
+  return {newRun,step,choose,enter,enemy,random,equip,weapons,chains,windups,markers,parryWindow,ripostePoint,canParry,counterTarget,impactIn};
 })();
 if (typeof module !== 'undefined') module.exports = Combat;

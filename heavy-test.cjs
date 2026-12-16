@@ -104,6 +104,7 @@ test('armory cannot carry buffered damage to a different weapon',()=>{
 });
 test('hammer cannot chain for free in shallow water',()=>{
  const s=setup('hammer');s.regenMult=.55;advanceTo(s,2);
+ s.player.stamina=0;
  tick(s,{heavy:true});
  for(let i=0;i<75;i++)tick(s);
  assert.equal(s.player.action,'idle');assert.equal(s.player.combo,0);

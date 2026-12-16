@@ -66,7 +66,7 @@ test('shield knight catches frontal light attacks but exposes its back after a r
   advance(other,29,{move:1,roll:true});
   assert(other.player.x>knight.x);
   advance(other,16,{move:-1,attack:true});
-  assert.equal(knight.maxHp-knight.hp,24);
+  assert.equal(knight.maxHp-knight.hp,26);
 });
 test('cultist locks a poison pool to the warned floor and allows escape',()=>{
   const s=arena('cultist',125), e=nearImpact(s,.65);
@@ -130,7 +130,7 @@ test('upgrades and run blessings apply within caps, training awards no kills',()
   p.regenDelay=0;
   advance(s,60,{heal:true});
   assert.equal(p.hp,72);
-  assert(Math.abs(p.stamina-43.75)<.001);
+  assert(Math.abs(p.stamina-37.5)<.001);
   const practice=arena('guard');
   practice.training=practice.enemies[0].training=true;
   practice.player.hp=1;
